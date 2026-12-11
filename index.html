@@ -33,19 +33,101 @@
   header {
     background: #111;
     color: #fff;
-    padding: 14px 28px;
+    padding: 12px 24px;
     display: flex;
     align-items: center;
     gap: 14px;
     border-bottom: 3px solid var(--accent);
     flex-shrink: 0;
+    position: relative;
+    z-index: 100;
+    flex-wrap: wrap;
   }
-  .header-left { display: flex; align-items: baseline; gap: 14px; }
-  header span {
+  .header-left { display: flex; align-items: baseline; gap: 12px; }
+  .header-left span {
     font-size: 13px;
     color: #aaa;
     letter-spacing: 0.06em;
     text-transform: uppercase;
+  }
+  .header-actions {
+    margin-left: auto;
+    display: flex;
+    align-items: center;
+    gap: 8px;
+    flex-wrap: wrap;
+  }
+  .hdr-toast {
+    font-size: 12px;
+    color: #7dd3ec;
+    font-weight: 600;
+    margin-right: 4px;
+    max-width: 240px;
+    white-space: nowrap;
+    overflow: hidden;
+    text-overflow: ellipsis;
+  }
+  .hdr-toast.err { color: #ff8b8b; }
+  .hdr-menu-wrap { position: relative; }
+  .hdr-btn {
+    padding: 7px 12px;
+    font-family: 'Barlow', sans-serif;
+    font-size: 12.5px;
+    font-weight: 700;
+    letter-spacing: 0.03em;
+    border-radius: var(--radius);
+    cursor: pointer;
+    border: 1px solid #3a3a3a;
+    background: #222;
+    color: #fff;
+    display: inline-flex;
+    align-items: center;
+    gap: 6px;
+    transition: background 0.12s, border-color 0.12s;
+  }
+  .hdr-btn:hover { background: #303030; border-color: #555; }
+  .hdr-btn.on { background: #1d2d34; border-color: var(--accent); }
+  .hdr-btn-primary {
+    background: var(--accent);
+    border-color: var(--accent);
+    color: #fff;
+  }
+  .hdr-btn-primary:hover { background: #1793bd; border-color: #1793bd; }
+  .hdr-badge {
+    background: rgba(255,255,255,0.18);
+    color: #fff;
+    font-size: 10.5px;
+    font-weight: 700;
+    padding: 1px 6px;
+    border-radius: 999px;
+    line-height: 1.3;
+  }
+  .hdr-popover {
+    position: absolute;
+    top: calc(100% + 10px);
+    right: 0;
+    width: 320px;
+    max-width: calc(100vw - 24px);
+    background: #fff;
+    color: var(--text);
+    border: 1px solid var(--border);
+    border-radius: 8px;
+    box-shadow: 0 12px 32px rgba(0,0,0,0.22);
+    padding: 14px;
+    z-index: 200;
+    display: none;
+    flex-direction: column;
+    gap: 10px;
+  }
+  .hdr-popover.open { display: flex; }
+  .hdr-popover-title {
+    font-size: 10px;
+    font-weight: 700;
+    letter-spacing: 0.12em;
+    text-transform: uppercase;
+    color: var(--muted);
+    padding-bottom: 5px;
+    border-bottom: 1px solid var(--border);
   }
   .app {
     display: flex;
@@ -360,7 +442,47 @@
 <header>
   <div class="header-left">
     <h1>R2I2</h1>
-    <span>R2 Issue Images — Cover Generator</span>
+    <span>R2 Issue Images</span>
+  </div>
+  <div class="header-actions">
+    <span class="hdr-toast" id="headerToast"></span>
+
+    <div class="hdr-menu-wrap">
+      <button class="hdr-btn" type="button" id="saveMenuBtn" aria-expanded="false">
+        Save / Load <span class="hdr-badge" id="savedCountBadge" style="display:none">0</span>
+      </button>
+      <div class="hdr-popover" id="savePopover">
+        <div class="hdr-popover-title">Saved in this browser</div>
+        <div class="inline-row">
+          <input type="text" id="saveNameInput" placeholder="Version name (optional)">
+          <button class="btn btn-accent" type="button" id="saveVersionBtn">Save</button>
+        </div>
+        <div class="saved-list" id="savedList">
+          <div class="saved-empty">No saved versions yet.</div>
+        </div>
+      </div>
+    </div>
+
+    <div class="hdr-menu-wrap">
+      <button class="hdr-btn" type="button" id="shareMenuBtn" aria-expanded="false">Share</button>
+      <div class="hdr-popover" id="sharePopover">
+        <div class="hdr-popover-title">Share or load by code</div>
+        <div class="two-col">
+          <button class="btn" type="button" id="copyCodeBtn">Copy code</button>
+          <button class="btn" type="button" id="copyLinkBtn">Copy link</button>
+        </div>
+        <div class="field-group">
+          <label>Load from code or link</label>
+          <div class="inline-row">
+            <input type="text" id="importCodeInput" placeholder="Paste R2I2-... code or link" spellcheck="false">
+            <button class="btn" type="button" id="importCodeBtn">Load</button>
+          </div>
+          <div class="status-msg" id="shareStatus"></div>
+        </div>
+      </div>
+    </div>
+
+    <button class="hdr-btn hdr-btn-primary" type="button" id="exportBtn">⬇ Export PNG</button>
   </div>
 </header>
 
@@ -641,9 +763,9 @@
       </div>
     </div>
 
-    <!-- EXPORT -->
+    <!-- RESOLUTION -->
     <div class="section">
-      <div class="section-title">Export / Resolution</div>
+      <div class="section-title">Resolution</div>
       <div class="field-group">
         <label>Canvas orientation</label>
         <div class="three-col">
@@ -675,39 +797,6 @@
           </div>
         </div>
         <button class="btn" id="applyRes" style="margin-top:4px">Apply custom size</button>
-      </div>
-      <button class="btn btn-primary" id="exportBtn">⬇ Export PNG</button>
-      <p class="hint">Export is at the full canvas resolution shown above.</p>
-    </div>
-
-    <!-- SHARE & SAVED VERSIONS -->
-    <div class="section">
-      <div class="section-title">Share &amp; Saved versions</div>
-      <div class="field-group">
-        <label>Share this cover</label>
-        <div class="two-col">
-          <button class="btn" type="button" id="copyCodeBtn">Copy code</button>
-          <button class="btn" type="button" id="copyLinkBtn">Copy link</button>
-        </div>
-      </div>
-      <div class="field-group">
-        <label>Load from code or link</label>
-        <div class="inline-row">
-          <input type="text" id="importCodeInput" placeholder="Paste R2I2-... code or link" spellcheck="false">
-          <button class="btn" type="button" id="importCodeBtn">Load</button>
-        </div>
-        <div class="status-msg" id="shareStatus"></div>
-      </div>
-      <hr class="sep">
-      <div class="field-group">
-        <label>Saved in this browser</label>
-        <div class="inline-row">
-          <input type="text" id="saveNameInput" placeholder="Version name (optional)">
-          <button class="btn btn-accent" type="button" id="saveVersionBtn">Save</button>
-        </div>
-      </div>
-      <div class="saved-list" id="savedList">
-        <div class="saved-empty">No saved versions yet.</div>
       </div>
     </div>
 
@@ -2707,13 +2796,59 @@ function applyState(st) {
   return true;
 }
 
+// Header popovers (Save/Load & Share)
+const headerMenus = [
+  { btn: document.getElementById('saveMenuBtn'), pop: document.getElementById('savePopover'), focusId: 'saveNameInput' },
+  { btn: document.getElementById('shareMenuBtn'), pop: document.getElementById('sharePopover'), focusId: null },
+];
+function closeHeaderPopovers() {
+  headerMenus.forEach(m => {
+    m.pop.classList.remove('open');
+    m.btn.classList.remove('on');
+    m.btn.setAttribute('aria-expanded', 'false');
+  });
+}
+headerMenus.forEach(m => {
+  m.btn.addEventListener('click', e => {
+    e.stopPropagation();
+    const willOpen = !m.pop.classList.contains('open');
+    closeHeaderPopovers();
+    if (willOpen) {
+      m.pop.classList.add('open');
+      m.btn.classList.add('on');
+      m.btn.setAttribute('aria-expanded', 'true');
+      if (m.focusId) {
+        const f = document.getElementById(m.focusId);
+        if (f) setTimeout(() => f.focus(), 0);
+      }
+    }
+  });
+  m.pop.addEventListener('click', e => e.stopPropagation());
+});
+document.addEventListener('click', closeHeaderPopovers);
+document.addEventListener('keydown', e => {
+  if (e.key === 'Escape') closeHeaderPopovers();
+});
+
 let shareStatusTimer = null;
 function setShareStatus(msg, isErr) {
   const el = document.getElementById('shareStatus');
-  el.textContent = msg;
-  el.classList.toggle('err', Boolean(isErr));
+  const toast = document.getElementById('headerToast');
+  if (el) {
+    el.textContent = msg;
+    el.classList.toggle('err', Boolean(isErr));
+  }
+  if (toast) {
+    toast.textContent = msg;
+    toast.classList.toggle('err', Boolean(isErr));
+  }
   clearTimeout(shareStatusTimer);
-  if (msg) shareStatusTimer = setTimeout(() => { el.textContent = ''; }, 2800);
+  if (msg) {
+    shareStatusTimer = setTimeout(() => {
+      if (el) el.textContent = '';
+      if (toast) toast.textContent = '';
+    }, 3000);
+  }
 }
 
 function copyText(text, btn, doneLabel, fallbackStatus) {
@@ -2764,6 +2899,7 @@ function handleImportCode() {
   }
   applyState(st);
   inp.value = '';
+  closeHeaderPopovers();
   setShareStatus('Cover loaded from code.', false);
 }
 document.getElementById('importCodeBtn').addEventListener('click', handleImportCode);
@@ -2819,7 +2955,12 @@ function escHtml(s) {
 
 function renderSavedVersions() {
   const container = document.getElementById('savedList');
+  const badge = document.getElementById('savedCountBadge');
   const list = readSavedVersions();
+  if (badge) {
+    badge.textContent = list.length;
+    badge.style.display = list.length ? 'inline-block' : 'none';
+  }
   if (!list.length) {
     container.innerHTML = '<div class="saved-empty">No saved versions yet.</div>';
     return;
@@ -2848,6 +2989,7 @@ function renderSavedVersions() {
         const st = decodeShareCode(item.code);
         if (st) {
           applyState(st);
+          closeHeaderPopovers();
           setShareStatus('Loaded "' + item.name + '".', false);
         }
       });
