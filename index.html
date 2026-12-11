@@ -422,6 +422,10 @@
           </div>
         </div>
       </div>
+      <label style="display:flex;align-items:center;gap:6px;cursor:pointer;color:var(--text);font-size:12px;margin:2px 0 0">
+        <input type="checkbox" id="volPillToggle" checked style="accent-color:var(--accent);cursor:pointer">
+        Show background pill
+      </label>
     </div>
 
     <!-- PATTERN -->
@@ -667,6 +671,7 @@ let customLabelText = '';
 let customLabelTouched = false;
 let volPos = 'below-logo';
 let volSizePct = 100;
+let volShowPill = true;
 let volColor = 'auto';
 let volColorCustom = '#111111';
 let logoPrimaryMode = 'auto';
@@ -2005,21 +2010,23 @@ function drawVolumeLabel() {
   else if (volColor === 'accent')  { tc = accentColor; }
   else { tc = volColorCustom; }
 
-  // semi-transparent pill bg for legibility
-  let pillBg = tc === '#ffffff' ? 'rgba(0,0,0,0.38)' : 'rgba(255,255,255,0.38)';
-  ctx.beginPath();
-  ctx.moveTo(pillX + pillR, pillY);
-  ctx.lineTo(pillX + pillW - pillR, pillY);
-  ctx.arcTo(pillX + pillW, pillY, pillX + pillW, pillY + pillH, pillR);
-  ctx.lineTo(pillX + pillW, pillY + pillH - pillR);
-  ctx.arcTo(pillX + pillW, pillY + pillH, pillX + pillW - pillR, pillY + pillH, pillR);
-  ctx.lineTo(pillX + pillR, pillY + pillH);
-  ctx.arcTo(pillX, pillY + pillH, pillX, pillY + pillH - pillR, pillR);
-  ctx.lineTo(pillX, pillY + pillR);
-  ctx.arcTo(pillX, pillY, pillX + pillR, pillY, pillR);
-  ctx.closePath();
-  ctx.fillStyle = pillBg;
-  ctx.fill();
+  // semi-transparent pill bg for legibility (optional)
+  if (volShowPill) {
+    let pillBg = tc === '#ffffff' ? 'rgba(0,0,0,0.38)' : 'rgba(255,255,255,0.38)';
+    ctx.beginPath();
+    ctx.moveTo(pillX + pillR, pillY);
+    ctx.lineTo(pillX + pillW - pillR, pillY);
+    ctx.arcTo(pillX + pillW, pillY, pillX + pillW, pillY + pillH, pillR);
+    ctx.lineTo(pillX + pillW, pillY + pillH - pillR);
+    ctx.arcTo(pillX + pillW, pillY + pillH, pillX + pillW - pillR, pillY + pillH, pillR);
+    ctx.lineTo(pillX + pillR, pillY + pillH);
+    ctx.arcTo(pillX, pillY + pillH, pillX, pillY + pillH - pillR, pillR);
+    ctx.lineTo(pillX, pillY + pillR);
+    ctx.arcTo(pillX, pillY, pillX + pillR, pillY, pillR);
+    ctx.closePath();
+    ctx.fillStyle = pillBg;
+    ctx.fill();
+  }
 
   ctx.fillStyle = tc;
   ctx.fillText(text, px, py);
@@ -2111,6 +2118,10 @@ document.getElementById('volPos').addEventListener('change',e=>{ volPos=e.target
 document.getElementById('volSize').addEventListener('input',e=>{
   volSizePct=+e.target.value;
   document.getElementById('volSizeVal').textContent=volSizePct;
+  draw();
+});
+document.getElementById('volPillToggle').addEventListener('change',e=>{
+  volShowPill=e.target.checked;
   draw();
 });
 // Shared custom color pill helper (color wheel + live editable #hex)
