@@ -306,6 +306,53 @@
   .res-btn:hover { background: #eef; }
   .res-btn.on { background: #111; color: #fff; border-color: #111; }
   hr.sep { border: none; border-top: 1px solid var(--border); margin: 2px 0; }
+  /* Share & Saved versions */
+  .inline-row { display: flex; gap: 6px; align-items: stretch; }
+  .inline-row input[type=text] { flex: 1; min-width: 0; }
+  .inline-row .btn { flex-shrink: 0; padding: 6px 10px; font-size: 12px; }
+  .status-msg { font-size: 11px; color: var(--accent); min-height: 14px; font-weight: 600; }
+  .status-msg.err { color: #d62828; }
+  .saved-list { display: flex; flex-direction: column; gap: 6px; max-height: 260px; overflow-y: auto; }
+  .saved-empty { font-size: 11.5px; color: var(--muted); font-style: italic; padding: 4px 0; }
+  .saved-item {
+    display: flex;
+    align-items: center;
+    gap: 8px;
+    padding: 5px 6px;
+    border: 1px solid var(--border);
+    border-radius: var(--radius);
+    background: #fafafa;
+    transition: border-color 0.12s, background 0.12s;
+  }
+  .saved-item:hover { border-color: var(--accent); background: #fff; }
+  .saved-thumb {
+    width: 48px;
+    height: 34px;
+    object-fit: cover;
+    border-radius: 3px;
+    border: 1px solid rgba(0,0,0,0.12);
+    background: #fff;
+    flex-shrink: 0;
+    cursor: pointer;
+  }
+  .saved-info { flex: 1; min-width: 0; cursor: pointer; }
+  .saved-name {
+    font-size: 12px;
+    font-weight: 700;
+    color: var(--text);
+    white-space: nowrap;
+    overflow: hidden;
+    text-overflow: ellipsis;
+  }
+  .saved-meta {
+    font-size: 10.5px;
+    color: var(--muted);
+    white-space: nowrap;
+    overflow: hidden;
+    text-overflow: ellipsis;
+  }
+  .saved-actions { display: flex; gap: 4px; flex-shrink: 0; }
+  .saved-del:hover { background: #fdecec; border-color: #e5989b; color: #b91c1c; }
 </style>
 </head>
 <body>
@@ -631,6 +678,37 @@
       </div>
       <button class="btn btn-primary" id="exportBtn">⬇ Export PNG</button>
       <p class="hint">Export is at the full canvas resolution shown above.</p>
+    </div>
+
+    <!-- SHARE & SAVED VERSIONS -->
+    <div class="section">
+      <div class="section-title">Share &amp; Saved versions</div>
+      <div class="field-group">
+        <label>Share this cover</label>
+        <div class="two-col">
+          <button class="btn" type="button" id="copyCodeBtn">Copy code</button>
+          <button class="btn" type="button" id="copyLinkBtn">Copy link</button>
+        </div>
+      </div>
+      <div class="field-group">
+        <label>Load from code or link</label>
+        <div class="inline-row">
+          <input type="text" id="importCodeInput" placeholder="Paste R2I2-... code or link" spellcheck="false">
+          <button class="btn" type="button" id="importCodeBtn">Load</button>
+        </div>
+        <div class="status-msg" id="shareStatus"></div>
+      </div>
+      <hr class="sep">
+      <div class="field-group">
+        <label>Saved in this browser</label>
+        <div class="inline-row">
+          <input type="text" id="saveNameInput" placeholder="Version name (optional)">
+          <button class="btn btn-accent" type="button" id="saveVersionBtn">Save</button>
+        </div>
+      </div>
+      <div class="saved-list" id="savedList">
+        <div class="saved-empty">No saved versions yet.</div>
+      </div>
     </div>
 
   </aside>
@@ -2189,11 +2267,25 @@ function wireColorGroup({ swatchAttr, pillId, inputId, wellId, hexId, getValue, 
       input.value = hex;
       well.style.background = hex;
       if (document.activeElement !== hexEl) hexEl.value = hex;
+    },
+    syncUI(mode, customHex) {
+      const hex = normalizeHex(customHex) || getValue();
+      input.value = hex;
+      well.style.background = hex;
+      hexEl.value = hex;
+      pill.classList.remove('invalid');
+      if (mode === 'custom') {
+        swatches.forEach(s => s.classList.remove('on'));
+        pill.classList.add('on');
+      } else {
+        pill.classList.remove('on');
+        swatches.forEach(s => s.classList.toggle('on', s.getAttribute(swatchAttr) === mode));
+      }
     }
   };
 }
 
-wireColorGroup({
+const volColorCtrl = wireColorGroup({
   swatchAttr: 'data-vc',
   pillId: 'vcCustomPill',
   inputId: 'vcCustom',
@@ -2312,7 +2404,7 @@ document.querySelectorAll('.swatch[data-c]').forEach(sw => {
   sw.addEventListener('click', () => setAccentColor(sw.dataset.c));
 });
 
-wireColorGroup({
+const bgColorCtrl = wireColorGroup({
   swatchAttr: 'data-bg',
   pillId: 'bgCustomPill',
   inputId: 'bgCustom',
@@ -2353,14 +2445,15 @@ const ORIENT_PRESETS = {
   ]}
 };
 
-function applyOrientation(orient) {
+function applyOrientation(orient, keepSize) {
+  if (!ORIENT_PRESETS[orient]) orient = 'landscape';
   canvasOrientation = orient;
   document.querySelectorAll('[data-orient]').forEach(b=>b.classList.remove('on'));
   document.querySelector(`[data-orient="${orient}"]`).classList.add('on');
   const presets = ORIENT_PRESETS[orient].presets;
   const container = document.getElementById('resPresets');
   container.innerHTML = presets.map((p,i)=>
-    `<button class="res-btn${i===0?' on':''}" data-w="${p.w}" data-h="${p.h}">${p.l}</button>`
+    `<button class="res-btn${!keepSize && i===0?' on':''}" data-w="${p.w}" data-h="${p.h}">${p.l}</button>`
   ).join('');
   container.querySelectorAll('.res-btn').forEach(btn=>{
     btn.addEventListener('click',()=>{
@@ -2372,6 +2465,15 @@ function applyOrientation(orient) {
       setResolution(w,h);
     });
   });
+  if (keepSize) {
+    container.querySelectorAll('.res-btn').forEach(btn=>{
+      btn.classList.toggle('on', +btn.dataset.w === W && +btn.dataset.h === H);
+    });
+    document.getElementById('resW').value = W;
+    document.getElementById('resH').value = H;
+    setResolution(W, H);
+    return;
+  }
   let first = presets[0];
   document.getElementById('resW').value=first.w;
   document.getElementById('resH').value=first.h;
@@ -2424,9 +2526,399 @@ document.getElementById('exportBtn').addEventListener('click',()=>{
   link.click();
 });
 
-// Init — set year field to current year and auto-load default journal logo
+// ── SHARE CODE & LOCAL SAVED VERSIONS ─────────────────────────────────────
+const SAVED_STORAGE_KEY = 'r2i2_saved_versions_v1';
+let skipDefaultLogoOnInit = false;
+let initDone = false;
+
+function getState() {
+  const st = {
+    v: 1,
+    w: W, h: H, o: canvasOrientation,
+    p: patternType, s: seed, d: densityVal, ch: chaosVal, op: opacityVal,
+    ac: accentColor, bg: bgMode, bgc: bgCustomColor,
+    lpm: logoPrimaryMode, lpc: logoPrimaryCustom,
+    lcm: logoColorMode, lcc: logoColorCustom,
+    ip: imagePosition, is: imageSizePct, ipa: imagePadPct, ib: imageBg,
+    lm: labelMode, vn: volNum, vy: volYear, cl: customLabelText,
+    vp: volPos, vs: volSizePct, vsp: volShowPill ? 1 : 0,
+    vc: volColor, vcc: volColorCustom,
+  };
+  if (!uploadedImage) st.nl = 1;
+  return st;
+}
+
+function encodeShareCode(state) {
+  const json = JSON.stringify(state);
+  let b64;
+  if (typeof TextEncoder !== 'undefined') {
+    const bytes = new TextEncoder().encode(json);
+    let bin = '';
+    for (let i = 0; i < bytes.length; i++) bin += String.fromCharCode(bytes[i]);
+    b64 = btoa(bin);
+  } else {
+    b64 = btoa(unescape(encodeURIComponent(json)));
+  }
+  return 'R2I2-' + b64.replace(/\+/g, '-').replace(/\//g, '_').replace(/=+$/, '');
+}
+
+function decodeShareCode(raw) {
+  if (!raw || typeof raw !== 'string') return null;
+  const m = raw.trim().match(/R2I2-([A-Za-z0-9_-]+)/);
+  if (!m) return null;
+  try {
+    let b64 = m[1].replace(/-/g, '+').replace(/_/g, '/');
+    while (b64.length % 4) b64 += '=';
+    const bin = atob(b64);
+    let json;
+    if (typeof TextDecoder !== 'undefined') {
+      const bytes = new Uint8Array(bin.length);
+      for (let i = 0; i < bin.length; i++) bytes[i] = bin.charCodeAt(i);
+      json = new TextDecoder().decode(bytes);
+    } else {
+      json = decodeURIComponent(escape(bin));
+    }
+    const obj = JSON.parse(json);
+    if (!obj || typeof obj !== 'object') return null;
+    return obj;
+  } catch (e) {
+    return null;
+  }
+}
+
+function applyState(st) {
+  if (!st || typeof st !== 'object') return false;
+  if (typeof st.w === 'number' && st.w >= 100 && st.w <= 8000) W = Math.round(st.w);
+  if (typeof st.h === 'number' && st.h >= 100 && st.h <= 12000) H = Math.round(st.h);
+  if (st.o && ORIENT_PRESETS[st.o]) canvasOrientation = st.o;
+
+  if (st.p && PATTERNS[st.p]) {
+    patternType = st.p;
+    document.getElementById('patternSel').value = patternType;
+  }
+  if (typeof st.s === 'number' && isFinite(st.s)) seed = st.s | 0;
+  if (typeof st.d === 'number') {
+    densityVal = Math.max(1, Math.min(10, Math.round(st.d)));
+    document.getElementById('density').value = densityVal;
+    document.getElementById('densVal').textContent = densityVal;
+  }
+  if (typeof st.ch === 'number') {
+    chaosVal = Math.max(0, Math.min(10, Math.round(st.ch)));
+    document.getElementById('chaos').value = chaosVal;
+    document.getElementById('chaosVal').textContent = chaosVal;
+  }
+  if (typeof st.op === 'number') {
+    opacityVal = Math.max(5, Math.min(100, Math.round(st.op)));
+    document.getElementById('opacity').value = opacityVal;
+    document.getElementById('opacVal').textContent = opacityVal;
+  }
+
+  const acNorm = normalizeHex(st.ac);
+  if (acNorm) accentColor = acNorm;
+
+  if (typeof st.bgc === 'string' && normalizeHex(st.bgc)) bgCustomColor = normalizeHex(st.bgc);
+  if (['white', 'black', 'color', 'custom'].includes(st.bg)) bgMode = st.bg;
+  bgColorCtrl.syncUI(bgMode, bgCustomColor);
+
+  if (typeof st.lpc === 'string' && normalizeHex(st.lpc)) logoPrimaryCustom = normalizeHex(st.lpc);
+  if (['auto', 'black', 'white', 'accent', 'custom'].includes(st.lpm)) logoPrimaryMode = st.lpm;
+  logoPrimaryCtrl.syncUI(logoPrimaryMode, logoPrimaryCustom);
+
+  if (typeof st.lcc === 'string' && normalizeHex(st.lcc)) logoColorCustom = normalizeHex(st.lcc);
+  if (['accent', 'black', 'white', 'custom'].includes(st.lcm)) logoColorMode = st.lcm;
+  logoHighlightCtrl.syncUI(logoColorMode, logoColorCustom);
+
+  if (typeof st.ip === 'string') {
+    imagePosition = st.ip;
+    document.querySelectorAll('.pos-btn').forEach(b => b.classList.toggle('on', b.dataset.pos === imagePosition));
+  }
+  if (typeof st.is === 'number') {
+    imageSizePct = Math.max(10, Math.min(100, Math.round(st.is)));
+    document.getElementById('imgSize').value = imageSizePct;
+    document.getElementById('sizeVal').textContent = imageSizePct;
+  }
+  if (typeof st.ipa === 'number') {
+    imagePadPct = Math.max(0, Math.min(20, Math.round(st.ipa)));
+    document.getElementById('imgPad').value = imagePadPct;
+    document.getElementById('padVal').textContent = imagePadPct;
+  }
+  if (['transparent', 'white', 'black', 'color'].includes(st.ib)) {
+    imageBg = st.ib;
+    document.querySelectorAll('.swatch[data-ib]').forEach(s => s.classList.toggle('on', s.dataset.ib === imageBg));
+  }
+
+  if (st.lm === 'custom' || st.lm === 'volume') {
+    labelMode = st.lm;
+    document.querySelectorAll('[data-labelmode]').forEach(b => b.classList.toggle('on', b.dataset.labelmode === labelMode));
+    document.getElementById('volFields').style.display = labelMode === 'volume' ? 'grid' : 'none';
+    document.getElementById('customLabelFields').style.display = labelMode === 'custom' ? 'flex' : 'none';
+  }
+  if (typeof st.vn === 'number') {
+    volNum = Math.max(1, Math.round(st.vn));
+    document.getElementById('volNum').value = volNum;
+  }
+  if (typeof st.vy === 'number') {
+    volYear = Math.round(st.vy);
+    document.getElementById('volYear').value = volYear;
+  }
+  if (typeof st.cl === 'string') {
+    customLabelText = st.cl;
+    customLabelTouched = true;
+    document.getElementById('customLabel').value = customLabelText;
+  }
+  if (typeof st.vp === 'string') {
+    volPos = st.vp;
+    document.getElementById('volPos').value = volPos;
+  }
+  if (typeof st.vs === 'number') {
+    volSizePct = Math.max(50, Math.min(150, Math.round(st.vs)));
+    document.getElementById('volSize').value = volSizePct;
+    document.getElementById('volSizeVal').textContent = volSizePct;
+  }
+  if (st.vsp !== undefined) {
+    volShowPill = Boolean(st.vsp);
+    document.getElementById('volPillToggle').checked = volShowPill;
+  }
+  if (typeof st.vcc === 'string' && normalizeHex(st.vcc)) volColorCustom = normalizeHex(st.vcc);
+  if (['auto', 'white', 'black', 'accent', 'custom'].includes(st.vc)) volColor = st.vc;
+  volColorCtrl.syncUI(volColor, volColorCustom);
+
+  if (st.nl) {
+    uploadedImage = null;
+    isDefaultLogo = false;
+    recoloredLogoCache = { color: null, canvas: null };
+    uploadZone.innerHTML = '<strong>Click or drop image</strong>PNG, JPG, SVG, WEBP';
+    uploadZone.classList.remove('has-image');
+  } else if (!uploadedImage && initDone) {
+    loadDefaultLogo();
+  }
+
+  // Sync accent UI and redraw at exact restored dimensions
+  document.getElementById('colorPicker').value = accentColor;
+  document.getElementById('accentWell').style.background = accentColor;
+  document.getElementById('accentHex').value = accentColor;
+  document.getElementById('accentPill').classList.remove('invalid');
+  document.querySelectorAll('.swatch[data-c]').forEach(s => {
+    s.classList.toggle('on', s.dataset.c.toLowerCase() === accentColor);
+  });
+  syncAccentSwatches();
+  recoloredLogoCache = { color: null, canvas: null };
+  applyOrientation(canvasOrientation, true);
+  return true;
+}
+
+let shareStatusTimer = null;
+function setShareStatus(msg, isErr) {
+  const el = document.getElementById('shareStatus');
+  el.textContent = msg;
+  el.classList.toggle('err', Boolean(isErr));
+  clearTimeout(shareStatusTimer);
+  if (msg) shareStatusTimer = setTimeout(() => { el.textContent = ''; }, 2800);
+}
+
+function copyText(text, btn, doneLabel, fallbackStatus) {
+  const orig = btn ? btn.textContent : '';
+  const done = () => {
+    if (btn) {
+      btn.textContent = doneLabel;
+      setTimeout(() => { btn.textContent = orig; }, 1400);
+    }
+    if (fallbackStatus) setShareStatus(fallbackStatus, false);
+  };
+  if (navigator.clipboard && navigator.clipboard.writeText) {
+    navigator.clipboard.writeText(text).then(done).catch(() => {
+      window.prompt('Copy this code:', text);
+    });
+  } else {
+    window.prompt('Copy this code:', text);
+  }
+}
+
+document.getElementById('copyCodeBtn').addEventListener('click', e => {
+  const code = encodeShareCode(getState());
+  const note = (!isDefaultLogo && uploadedImage)
+    ? 'Code copied (custom uploaded image is not embedded).'
+    : 'Share code copied to clipboard.';
+  copyText(code, e.currentTarget, 'Copied!', note);
+});
+
+document.getElementById('copyLinkBtn').addEventListener('click', e => {
+  const code = encodeShareCode(getState());
+  const baseUrl = window.location.href.split('#')[0];
+  const url = baseUrl + '#' + code;
+  if (history && history.replaceState) {
+    try { history.replaceState(null, '', '#' + code); } catch (err) {}
+  }
+  const note = (!isDefaultLogo && uploadedImage)
+    ? 'Share link copied (custom uploaded image is not embedded).'
+    : 'Share link copied to clipboard.';
+  copyText(url, e.currentTarget, 'Copied!', note);
+});
+
+function handleImportCode() {
+  const inp = document.getElementById('importCodeInput');
+  const st = decodeShareCode(inp.value);
+  if (!st) {
+    setShareStatus('Invalid R2I2 share code.', true);
+    return;
+  }
+  applyState(st);
+  inp.value = '';
+  setShareStatus('Cover loaded from code.', false);
+}
+document.getElementById('importCodeBtn').addEventListener('click', handleImportCode);
+document.getElementById('importCodeInput').addEventListener('keydown', e => {
+  if (e.key === 'Enter') handleImportCode();
+});
+
+function readSavedVersions() {
+  try {
+    const raw = localStorage.getItem(SAVED_STORAGE_KEY);
+    const parsed = raw ? JSON.parse(raw) : [];
+    return Array.isArray(parsed) ? parsed : [];
+  } catch (e) {
+    return [];
+  }
+}
+
+function writeSavedVersions(list) {
+  try {
+    localStorage.setItem(SAVED_STORAGE_KEY, JSON.stringify(list));
+    return true;
+  } catch (e) {
+    try {
+      const slim = list.map(item => Object.assign({}, item, { thumb: '' }));
+      localStorage.setItem(SAVED_STORAGE_KEY, JSON.stringify(slim));
+      return true;
+    } catch (e2) {
+      return false;
+    }
+  }
+}
+
+function makeThumbnail() {
+  try {
+    const tw = 120;
+    const th = Math.max(40, Math.round(tw * (H / W)));
+    const off = document.createElement('canvas');
+    off.width = tw;
+    off.height = th;
+    const octx = off.getContext('2d');
+    octx.drawImage(cv, 0, 0, tw, th);
+    return off.toDataURL('image/jpeg', 0.72);
+  } catch (e) {
+    return '';
+  }
+}
+
+function escHtml(s) {
+  return String(s).replace(/[&<>"']/g, ch => (
+    { '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[ch]
+  ));
+}
+
+function renderSavedVersions() {
+  const container = document.getElementById('savedList');
+  const list = readSavedVersions();
+  if (!list.length) {
+    container.innerHTML = '<div class="saved-empty">No saved versions yet.</div>';
+    return;
+  }
+  container.innerHTML = list.map(item => `
+    <div class="saved-item" data-id="${escHtml(item.id)}">
+      ${item.thumb ? `<img class="saved-thumb" src="${item.thumb}" alt="" data-act="load" title="Click to load">` : ''}
+      <div class="saved-info" data-act="load" title="Click to load">
+        <div class="saved-name">${escHtml(item.name)}</div>
+        <div class="saved-meta">${escHtml(item.meta || '')}</div>
+      </div>
+      <div class="saved-actions">
+        <button type="button" class="pill-mini-btn" data-act="copy" title="Copy share code">Code</button>
+        <button type="button" class="pill-mini-btn saved-del" data-act="del" title="Delete saved version">×</button>
+      </div>
+    </div>
+  `).join('');
+
+  container.querySelectorAll('.saved-item').forEach(row => {
+    const id = row.dataset.id;
+    const getItem = () => readSavedVersions().find(x => x.id === id);
+    row.querySelectorAll('[data-act="load"]').forEach(el => {
+      el.addEventListener('click', () => {
+        const item = getItem();
+        if (!item) return;
+        const st = decodeShareCode(item.code);
+        if (st) {
+          applyState(st);
+          setShareStatus('Loaded "' + item.name + '".', false);
+        }
+      });
+    });
+    const copyBtn = row.querySelector('[data-act="copy"]');
+    if (copyBtn) {
+      copyBtn.addEventListener('click', e => {
+        const item = getItem();
+        if (item) copyText(item.code, e.currentTarget, 'Copied', 'Code for "' + item.name + '" copied.');
+      });
+    }
+    const delBtn = row.querySelector('[data-act="del"]');
+    if (delBtn) {
+      delBtn.addEventListener('click', () => {
+        const next = readSavedVersions().filter(x => x.id !== id);
+        writeSavedVersions(next);
+        renderSavedVersions();
+      });
+    }
+  });
+}
+
+function handleSaveVersion() {
+  const inp = document.getElementById('saveNameInput');
+  const defaultName = getIssueLabelText() || ('Cover ' + new Date().toLocaleTimeString([], { hour: '2-digit', minute: '2-digit' }));
+  const name = inp.value.trim() || defaultName;
+  const code = encodeShareCode(getState());
+  const patSel = document.getElementById('patternSel');
+  const patLabel = patSel.options[patSel.selectedIndex] ? patSel.options[patSel.selectedIndex].text : patternType;
+  const entry = {
+    id: 'v_' + Date.now() + '_' + Math.floor(Math.random() * 1000),
+    name,
+    code,
+    thumb: makeThumbnail(),
+    meta: W + '×' + H + ' · ' + patLabel,
+    savedAt: new Date().toISOString(),
+  };
+  const list = readSavedVersions();
+  list.unshift(entry);
+  if (!writeSavedVersions(list)) {
+    setShareStatus('Could not save (browser storage unavailable).', true);
+    return;
+  }
+  inp.value = '';
+  renderSavedVersions();
+  setShareStatus('Saved "' + name + '" in browser.', false);
+}
+document.getElementById('saveVersionBtn').addEventListener('click', handleSaveVersion);
+document.getElementById('saveNameInput').addEventListener('keydown', e => {
+  if (e.key === 'Enter') handleSaveVersion();
+});
+
+// Init — set year field to current year, load shared hash if present, and load default logo
 document.getElementById('volYear').value = volYear;
 applyOrientation('landscape');
+renderSavedVersions();
+
+const initialHashState = decodeShareCode(window.location.hash);
+if (initialHashState) {
+  skipDefaultLogoOnInit = Boolean(initialHashState.nl);
+  applyState(initialHashState);
+}
+
+window.addEventListener('hashchange', () => {
+  const st = decodeShareCode(window.location.hash);
+  if (st) {
+    applyState(st);
+    setShareStatus('Cover loaded from link.', false);
+  }
+});
+
 if (document.fonts && document.fonts.ready) {
   document.fonts.ready.then(() => draw());
 }
@@ -2464,9 +2956,11 @@ function loadDefaultLogo() {
 }
 document.getElementById('resetLogo').addEventListener('click', () => {
   fileInput.value = '';
+  skipDefaultLogoOnInit = false;
   loadDefaultLogo();
 });
-loadDefaultLogo();
+if (!skipDefaultLogoOnInit) loadDefaultLogo();
+initDone = true;
 </script>
 </body>
 </html>
