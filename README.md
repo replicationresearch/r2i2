@@ -31,15 +31,17 @@ The journal logo (`pageHeaderLogoImage_en_US.png`) is loaded automatically when 
 | **Image background** | Fills the area behind the image: transparent, white, black, or the current accent color |
 | **Remove image** | Replaces the uploaded image with the drawn R² logo fallback |
 
-### Volume & Year
+### Issue label
 
-Sets the label that appears on every cover, formatted as **Volume X | YYYY**.
+Sets the label that appears on every cover — either **Volume X | YYYY** (default) or any **Custom name** (e.g. `Special Issue | AI & Robustness`).
 
 | Control | What it does |
 |---|---|
-| **Volume number** | The issue number (e.g. `1`) |
-| **Year** | The publication year (e.g. `2025`) |
-| **Label position** | Where the label sits on the cover — bottom center is the default |
+| **Mode** | Switch between **Volume & Year** and **Custom name** |
+| **Volume number / Year** | The issue number and publication year (in Volume & Year mode) |
+| **Custom issue name** | Freeform label for special issues or custom covers (use `|` for a divider, or leave blank to hide the label) |
+| **Label position** | Where the label sits on the cover — **Below logo** is the default |
+| **Label size** | Scales the label font size (auto-shrinks if needed to stay within margins) |
 | **Label color** | Auto adjusts for contrast; or choose white, black, accent color, or a custom hex |
 
 The label sits inside a semi-transparent pill so it stays legible over any pattern or background color.

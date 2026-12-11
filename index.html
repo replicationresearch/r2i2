@@ -259,8 +259,8 @@
           </div>
         </div>
         <div class="field-group">
-          <label>Image size — <span id="sizeVal">55</span>% of cover width</label>
-          <input type="range" id="imgSize" min="10" max="100" value="55" step="1">
+          <label>Image size — <span id="sizeVal">90</span>% of cover width</label>
+          <input type="range" id="imgSize" min="10" max="100" value="90" step="1">
         </div>
         <div class="field-group">
           <label>Padding from edge — <span id="padVal">5</span>%</label>
@@ -279,10 +279,14 @@
       </div>
     </div>
 
-    <!-- VOLUME / YEAR -->
+    <!-- ISSUE LABEL -->
     <div class="section">
-      <div class="section-title">Volume &amp; Year</div>
+      <div class="section-title">Issue label</div>
       <div class="two-col">
+        <button class="res-btn on" type="button" data-labelmode="volume" style="text-align:center">Volume &amp; Year</button>
+        <button class="res-btn" type="button" data-labelmode="custom" style="text-align:center">Custom name</button>
+      </div>
+      <div id="volFields" class="two-col">
         <div class="field-group">
           <label>Volume number</label>
           <input type="number" id="volNum" value="1" min="1" max="999">
@@ -292,17 +296,26 @@
           <input type="number" id="volYear" value="2025" min="1900" max="2100">
         </div>
       </div>
+      <div id="customLabelFields" class="field-group" style="display:none">
+        <label>Custom issue name</label>
+        <input type="text" id="customLabel" placeholder="e.g. Special Issue | AI &amp; Robustness">
+        <p class="hint">Tip: use <code>|</code> as a divider, or leave blank to hide.</p>
+      </div>
       <div class="field-group">
         <label>Label position</label>
         <select id="volPos">
+          <option value="below-logo" selected>Below logo</option>
           <option value="bottom-center">Bottom center</option>
-          <option value="below-logo">Below logo</option>
           <option value="top-center">Top center</option>
           <option value="bottom-left">Bottom left</option>
           <option value="bottom-right">Bottom right</option>
           <option value="top-left">Top left</option>
           <option value="top-right">Top right</option>
         </select>
+      </div>
+      <div class="field-group">
+        <label>Label size — <span id="volSizeVal">100</span>%</label>
+        <input type="range" id="volSize" min="50" max="150" value="100" step="1">
       </div>
       <div class="field-group">
         <label>Label color</label>
@@ -454,20 +467,18 @@
       <div class="field-group">
         <label>Canvas orientation</label>
         <div class="three-col">
-          <button class="res-btn on" data-orient="portrait" style="text-align:center">▯<br>Portrait</button>
+          <button class="res-btn" data-orient="portrait" style="text-align:center">▯<br>Portrait</button>
           <button class="res-btn" data-orient="square" style="text-align:center">▪<br>Square</button>
-          <button class="res-btn" data-orient="landscape" style="text-align:center">▭<br>Landscape</button>
+          <button class="res-btn on" data-orient="landscape" style="text-align:center">▭<br>Landscape</button>
         </div>
       </div>
       <div class="field-group">
         <label>OJS / Journal presets</label>
         <div class="res-presets" id="resPresets">
-          <button class="res-btn on" data-w="2100" data-h="2970">A4 print — 2100 × 2970 px (250 dpi)</button>
-          <button class="res-btn" data-w="1748" data-h="2480">A4 72 dpi — 1748 × 2480 px</button>
-          <button class="res-btn" data-w="800" data-h="1200">OJS default — 800 × 1200 px</button>
-          <button class="res-btn" data-w="500" data-h="700">OJS thumbnail — 500 × 700 px</button>
-          <button class="res-btn" data-w="1240" data-h="1754">A4 150 dpi — 1240 × 1754 px</button>
-          <button class="res-btn" data-w="3508" data-h="4961">A4 300 dpi — 3508 × 4961 px</button>
+          <button class="res-btn on" data-w="1200" data-h="800">Landscape — 1200 × 800 px</button>
+          <button class="res-btn" data-w="1920" data-h="1080">Landscape HD — 1920 × 1080 px</button>
+          <button class="res-btn" data-w="2480" data-h="1748">A4 landscape — 2480 × 1748 px</button>
+          <button class="res-btn" data-w="1600" data-h="900">Landscape 16:9 — 1600 × 900 px</button>
         </div>
       </div>
       <hr class="sep">
@@ -476,11 +487,11 @@
         <div class="two-col">
           <div>
             <label>Width (px)</label>
-            <input type="number" id="resW" value="2100" min="100" max="8000">
+            <input type="number" id="resW" value="1200" min="100" max="8000">
           </div>
           <div>
             <label>Height (px)</label>
-            <input type="number" id="resH" value="2970" min="100" max="12000">
+            <input type="number" id="resH" value="800" min="100" max="12000">
           </div>
         </div>
         <button class="btn" id="applyRes" style="margin-top:4px">Apply custom size</button>
@@ -494,7 +505,7 @@
   <!-- MAIN PREVIEW -->
   <main class="main">
     <div class="toolbar">
-      <span id="resLabel">2100 × 2970 px</span>
+      <span id="resLabel">1200 × 800 px</span>
     </div>
     <div class="canvas-wrap" id="canvasWrap">
       <canvas id="cover"></canvas>
@@ -504,28 +515,34 @@
 
 <script>
 // ── STATE ──────────────────────────────────────────────────────────────────
-let W = 2100, H = 2970;
+let W = 1200, H = 800;
 let accentColor = '#1da7d4';
 let bgMode = 'white';
 let bgCustomColor = '#ffffff';
 let patternType = 'polka';
 let seed = (Math.random() * 99999) | 0;
 let uploadedImage = null;
+let isDefaultLogo = false;
+let recoloredLogoCache = { color: null, canvas: null };
 let imagePosition = 'center';
-let imageSizePct = 55;
+let imageSizePct = 90;
 let imagePadPct = 5;
 let imageBg = 'transparent';
 let densityVal = 5;
 let chaosVal = 4;
 let opacityVal = 60;
+let labelMode = 'volume';
 let volNum = 1;
 let volYear = new Date().getFullYear();
-let volPos = 'bottom-center';
+let customLabelText = '';
+let customLabelTouched = false;
+let volPos = 'below-logo';
+let volSizePct = 100;
 let volColor = 'auto';
 let volColorCustom = '#ffffff';
 let logoColorMode = 'accent';
 let logoColorCustom = '#1da7d4';
-let canvasOrientation = 'portrait';
+let canvasOrientation = 'landscape';
 
 // ── CANVAS SETUP ───────────────────────────────────────────────────────────
 const cv = document.getElementById('cover');
@@ -1688,6 +1705,43 @@ function getLogoColor() {
   return logoColorMode === 'accent' ? accentColor : logoColorCustom;
 }
 
+function getRecoloredDefaultLogo() {
+  let lc = getLogoColor().toLowerCase();
+  if (recoloredLogoCache.color === lc && recoloredLogoCache.canvas) {
+    return recoloredLogoCache.canvas;
+  }
+  try {
+    let off = document.createElement('canvas');
+    off.width = uploadedImage.naturalWidth || uploadedImage.width;
+    off.height = uploadedImage.naturalHeight || uploadedImage.height;
+    let octx = off.getContext('2d');
+    octx.drawImage(uploadedImage, 0, 0);
+    let imgData = octx.getImageData(0, 0, off.width, off.height);
+    let d = imgData.data;
+    let { r: tr, g: tg, b: tb } = hexToRgb(lc);
+    // r2.png is pure black + cyan (#009dd0) with anti-aliased edges.
+    // Any R channel present in a cyan pixel is white/gray blend; (b - r) / 208
+    // isolates the exact cyan ink weight so both black-to-color and white-to-color
+    // edges stay smoothly anti-aliased.
+    for (let i = 0; i < d.length; i += 4) {
+      if (d[i + 3] === 0) continue;
+      let r = d[i], g = d[i + 1], b = d[i + 2];
+      if (b > r + 4 && g > r + 2) {
+        let c = Math.min(1, (b - r) / 208);
+        d[i]     = Math.min(255, Math.round(r + c * tr));
+        d[i + 1] = Math.min(255, Math.round(r + c * tg));
+        d[i + 2] = Math.min(255, Math.round(r + c * tb));
+      }
+    }
+    octx.putImageData(imgData, 0, 0);
+    recoloredLogoCache = { color: lc, canvas: off };
+    return off;
+  } catch (e) {
+    // Tainted canvas fallback (e.g. opened directly via file://)
+    return uploadedImage;
+  }
+}
+
 function drawUploadedImage() {
   let {x,y,w,h} = getImageRect();
   let pad=W*0.015;
@@ -1697,7 +1751,8 @@ function drawUploadedImage() {
     ctx.fillStyle=ibg;
     ctx.fillRect(x-pad,y-pad,w+pad*2,h+pad*2);
   }
-  ctx.drawImage(uploadedImage,x,y,w,h);
+  let src = isDefaultLogo ? getRecoloredDefaultLogo() : uploadedImage;
+  ctx.drawImage(src,x,y,w,h);
   ctx.restore();
 }
 
@@ -1726,17 +1781,31 @@ function drawDefaultLogo() {
   ctx.restore();
 }
 
-// ── VOLUME LABEL ──────────────────────────────────────────────────────────
+// ── ISSUE LABEL ───────────────────────────────────────────────────────────
+function getIssueLabelText() {
+  if (labelMode === 'custom') {
+    return customLabelText.trim().replace(/\s*\|\s*/g, '  |  ');
+  }
+  return 'Volume ' + volNum + '  |  ' + volYear;
+}
+
 function drawVolumeLabel() {
-  let text = 'Volume ' + volNum + '  |  ' + volYear;
-  let fs = W * 0.038;
+  let text = getIssueLabelText();
+  if (!text) return;
+  let fs = W * 0.038 * (volSizePct / 100);
+  let margin = W * 0.06;
   ctx.save();
   ctx.font = `700 ${fs}px 'Barlow Condensed', 'Barlow', Arial, sans-serif`;
-  ctx.textBaseline = 'middle';
   let metrics = ctx.measureText(text);
+  let maxTextW = W - margin * 2 - fs * 1.1;
+  if (metrics.width > maxTextW && maxTextW > 0) {
+    fs = fs * (maxTextW / metrics.width);
+    ctx.font = `700 ${fs}px 'Barlow Condensed', 'Barlow', Arial, sans-serif`;
+    metrics = ctx.measureText(text);
+  }
+  ctx.textBaseline = 'middle';
   let tw = metrics.width;
   let th = fs * 1.1;
-  let margin = W * 0.06;
   let px, py;
   switch(volPos) {
     case 'top-center':    px = W/2;        py = margin; break;
@@ -1747,7 +1816,7 @@ function drawVolumeLabel() {
     case 'below-logo': {
       let imgR = getImageRect();
       px = imgR.x + imgR.w / 2;
-      py = imgR.y + imgR.h + fs * 1.1;
+      py = imgR.y + imgR.h + (W * 0.038) * 1.1;
       break;
     }
     default:              px = W/2;        py = H - margin; break;
@@ -1838,6 +1907,8 @@ function loadImage(file) {
   let img=new Image();
   img.onload=()=>{
     uploadedImage=img;
+    isDefaultLogo=false;
+    recoloredLogoCache={color:null,canvas:null};
     uploadZone.innerHTML='<strong>'+file.name+'</strong>'+Math.round(img.width)+'×'+Math.round(img.height)+' — click to replace';
     uploadZone.classList.add('has-image');
     draw();
@@ -1846,16 +1917,41 @@ function loadImage(file) {
 }
 
 document.getElementById('clearImg').addEventListener('click',()=>{
-  uploadedImage=null; fileInput.value='';
+  uploadedImage=null; isDefaultLogo=false; recoloredLogoCache={color:null,canvas:null}; fileInput.value='';
   uploadZone.innerHTML='<strong>Click or drop image</strong>PNG, JPG, SVG, WEBP';
   uploadZone.classList.remove('has-image');
   draw();
 });
 
-// Volume/year wiring
+// Issue label wiring
+document.querySelectorAll('[data-labelmode]').forEach(btn=>{
+  btn.addEventListener('click',()=>{
+    labelMode=btn.dataset.labelmode;
+    document.querySelectorAll('[data-labelmode]').forEach(b=>b.classList.remove('on'));
+    btn.classList.add('on');
+    document.getElementById('volFields').style.display = labelMode==='volume' ? 'grid' : 'none';
+    document.getElementById('customLabelFields').style.display = labelMode==='custom' ? 'flex' : 'none';
+    if (labelMode==='custom') {
+      const inp = document.getElementById('customLabel');
+      if (!customLabelTouched && !inp.value) {
+        inp.value = 'Special Issue | ' + volYear;
+        customLabelText = inp.value;
+      }
+      inp.focus();
+      inp.select();
+    }
+    draw();
+  });
+});
 document.getElementById('volNum').addEventListener('input',e=>{ volNum=Math.max(1,+e.target.value||1); draw(); });
 document.getElementById('volYear').addEventListener('input',e=>{ volYear=+e.target.value||new Date().getFullYear(); draw(); });
+document.getElementById('customLabel').addEventListener('input',e=>{ customLabelTouched=true; customLabelText=e.target.value; draw(); });
 document.getElementById('volPos').addEventListener('change',e=>{ volPos=e.target.value; draw(); });
+document.getElementById('volSize').addEventListener('input',e=>{
+  volSizePct=+e.target.value;
+  document.getElementById('volSizeVal').textContent=volSizePct;
+  draw();
+});
 document.querySelectorAll('.swatch[data-vc]').forEach(sw=>{
   sw.addEventListener('click',()=>{
     document.querySelectorAll('.swatch[data-vc]').forEach(s=>s.classList.remove('on'));
@@ -2059,7 +2155,10 @@ document.getElementById('exportBtn').addEventListener('click',()=>{
 
 // Init — set year field to current year and auto-load default journal logo
 document.getElementById('volYear').value = volYear;
-applyOrientation('portrait');
+applyOrientation('landscape');
+if (document.fonts && document.fonts.ready) {
+  document.fonts.ready.then(() => draw());
+}
 
 (function loadDefaultLogo() {
   // Primary: relative path (works on GitHub Pages where index.html and r2.png
@@ -2074,6 +2173,8 @@ applyOrientation('portrait');
     img.crossOrigin = 'anonymous';
     img.onload = () => {
       uploadedImage = img;
+      isDefaultLogo = true;
+      recoloredLogoCache = { color: null, canvas: null };
       uploadZone.innerHTML = '<strong>r2.png</strong>Default logo loaded — click to replace';
       uploadZone.classList.add('has-image');
       draw();
