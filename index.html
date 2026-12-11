@@ -99,25 +99,95 @@
   .range-row { display: flex; align-items: center; gap: 8px; }
   .range-row input[type=range] { flex: 1; }
   .range-val { font-size: 12px; font-weight: 700; min-width: 28px; text-align: right; }
-  input[type=color] {
-    width: 34px; height: 28px;
-    border: 1px solid var(--border);
-    border-radius: 4px;
-    padding: 2px;
-    cursor: pointer;
-    background: none;
-  }
   .color-row { display: flex; align-items: center; gap: 6px; flex-wrap: wrap; }
   .swatch {
     width: 22px; height: 22px;
-    border-radius: 4px;
+    border-radius: 5px;
     cursor: pointer;
-    border: 2px solid transparent;
-    transition: transform 0.1s, border-color 0.1s;
+    border: 1px solid rgba(0,0,0,0.14);
+    transition: transform 0.1s, box-shadow 0.1s;
     flex-shrink: 0;
   }
-  .swatch:hover { transform: scale(1.2); }
-  .swatch.on { border-color: #111; }
+  .swatch:hover { transform: scale(1.16); }
+  .swatch.on {
+    box-shadow: 0 0 0 1.5px #fff, 0 0 0 3px #111;
+  }
+  /* Unified custom color pill: clickable color well + editable #hex field */
+  .color-pill {
+    display: inline-flex;
+    align-items: center;
+    gap: 5px;
+    height: 28px;
+    padding: 2px 6px 2px 3px;
+    border: 1.5px solid var(--border);
+    border-radius: 6px;
+    background: #fafafa;
+    transition: border-color 0.12s, background 0.12s, box-shadow 0.12s;
+  }
+  .color-pill:hover { border-color: #999; background: #fff; }
+  .color-pill.on {
+    border-color: #111;
+    background: #fff;
+    box-shadow: 0 0 0 1px rgba(17,17,17,0.08);
+  }
+  .color-pill.invalid { border-color: #d62828; }
+  .accent-pill { width: 100%; height: 32px; padding: 3px 6px 3px 4px; gap: 6px; }
+  .color-well {
+    position: relative;
+    width: 20px; height: 20px;
+    margin: 0;
+    border-radius: 4px;
+    overflow: hidden;
+    cursor: pointer;
+    flex-shrink: 0;
+    border: 1px solid rgba(0,0,0,0.18);
+    display: block;
+  }
+  .accent-pill .color-well { width: 24px; height: 24px; }
+  .color-well input[type=color] {
+    position: absolute;
+    inset: -6px;
+    width: calc(100% + 12px);
+    height: calc(100% + 12px);
+    opacity: 0;
+    cursor: pointer;
+    border: 0;
+    padding: 0;
+  }
+  .color-well-swatch {
+    display: block;
+    width: 100%;
+    height: 100%;
+    pointer-events: none;
+  }
+  .color-pill input.hex-input {
+    width: 62px;
+    padding: 0;
+    border: none;
+    background: transparent;
+    font-family: ui-monospace, SFMono-Regular, Menlo, Consolas, monospace;
+    font-size: 11.5px;
+    font-weight: 600;
+    color: var(--text);
+    text-transform: lowercase;
+    outline: none;
+  }
+  .accent-pill input.hex-input { flex: 1; width: auto; font-size: 12.5px; }
+  .pill-mini-btn {
+    border: 1px solid var(--border);
+    background: #f4f4f2;
+    color: var(--text);
+    border-radius: 4px;
+    font-family: 'Barlow', sans-serif;
+    font-size: 11px;
+    font-weight: 700;
+    padding: 3px 7px;
+    cursor: pointer;
+    line-height: 1.2;
+    transition: background 0.1s, border-color 0.1s;
+    flex-shrink: 0;
+  }
+  .pill-mini-btn:hover { background: #e8e8e5; border-color: #bbb; }
   .btn {
     padding: 8px 14px;
     font-family: 'Barlow', sans-serif;
@@ -323,12 +393,17 @@
       <div class="field-group">
         <label>Label color</label>
         <div class="color-row">
-          <div class="swatch on" data-vc="auto" style="background:linear-gradient(135deg,#111 50%,#fff 50%);border:1px solid #ccc" title="Auto (contrast)"></div>
-          <div class="swatch" data-vc="white" style="background:#fff;border:1px solid #ccc" title="White"></div>
+          <div class="swatch on" data-vc="auto" style="background:linear-gradient(135deg,#111 50%,#fff 50%)" title="Auto (contrast)"></div>
+          <div class="swatch" data-vc="white" style="background:#fff" title="White"></div>
           <div class="swatch" data-vc="black" style="background:#111" title="Black"></div>
           <div class="swatch" data-vc="accent" id="vcAccentSwatch" style="background:#1da7d4" title="Accent color"></div>
-          <input type="color" id="vcCustom" value="#ffffff" title="Custom">
-          <div class="swatch" data-vc="custom" id="vcCustomSwatch" style="background:#ffffff;border:1px solid #ccc" title="Custom"></div>
+          <div class="color-pill" id="vcCustomPill">
+            <label class="color-well" title="Pick custom label color">
+              <input type="color" id="vcCustom" value="#111111">
+              <span class="color-well-swatch" id="vcCustomWell" style="background:#111111"></span>
+            </label>
+            <input type="text" class="hex-input" id="vcCustomHex" value="#111111" maxlength="7" spellcheck="false" aria-label="Custom label color hex">
+          </div>
         </div>
       </div>
     </div>
@@ -423,9 +498,17 @@
       <div class="section-title">Color</div>
       <div class="field-group">
         <label>Accent color — pattern &amp; logo</label>
-        <div class="color-row">
-          <input type="color" id="colorPicker" value="#1da7d4">
-          <div class="swatch" style="background:#1da7d4" data-c="#1da7d4" title="Sky blue"></div>
+        <div class="color-pill accent-pill on" id="accentPill">
+          <label class="color-well" title="Open color picker">
+            <input type="color" id="colorPicker" value="#1da7d4">
+            <span class="color-well-swatch" id="accentWell" style="background:#1da7d4"></span>
+          </label>
+          <input type="text" class="hex-input" id="accentHex" value="#1da7d4" maxlength="7" spellcheck="false" aria-label="Accent color hex">
+          <button type="button" class="pill-mini-btn" id="accentCopyBtn" title="Copy hex code">Copy</button>
+          <button type="button" class="pill-mini-btn" id="accentEyeBtn" title="Pick color from screen" style="display:none">Pick</button>
+        </div>
+        <div class="color-row" style="margin-top:4px">
+          <div class="swatch on" style="background:#1da7d4" data-c="#1da7d4" title="Sky blue"></div>
           <div class="swatch" style="background:#e63946" data-c="#e63946" title="Red"></div>
           <div class="swatch" style="background:#f4a261" data-c="#f4a261" title="Amber"></div>
           <div class="swatch" style="background:#2a9d8f" data-c="#2a9d8f" title="Teal"></div>
@@ -442,12 +525,17 @@
       <div class="field-group">
         <label>Logo primary color <span style="font-size:10px;color:var(--muted)">(R + REPLICATION)</span></label>
         <div class="color-row">
-          <div class="swatch on" data-lpc="auto" style="background:linear-gradient(135deg,#111 50%,#fff 50%);border:1px solid #ccc" title="Auto (black on light bg, white on dark bg)"></div>
+          <div class="swatch on" data-lpc="auto" style="background:linear-gradient(135deg,#111 50%,#fff 50%)" title="Auto (black on light bg, white on dark bg)"></div>
           <div class="swatch" data-lpc="black" style="background:#000" title="Black"></div>
-          <div class="swatch" data-lpc="white" style="background:#fff;border:1px solid #ccc" title="White"></div>
+          <div class="swatch" data-lpc="white" style="background:#fff" title="White"></div>
           <div class="swatch" data-lpc="accent" id="lpcAccentSwatch" style="background:#1da7d4" title="Same as accent (monochrome logo)"></div>
-          <input type="color" id="logoPrimaryPicker" value="#000000" title="Custom primary logo color">
-          <div class="swatch" data-lpc="custom" id="lpcCustomSwatch" style="background:#000000;border:1px solid #ccc" title="Custom"></div>
+          <div class="color-pill" id="lpcCustomPill">
+            <label class="color-well" title="Pick custom primary logo color">
+              <input type="color" id="logoPrimaryPicker" value="#000000">
+              <span class="color-well-swatch" id="lpcCustomWell" style="background:#000000"></span>
+            </label>
+            <input type="text" class="hex-input" id="lpcCustomHex" value="#000000" maxlength="7" spellcheck="false" aria-label="Custom primary logo color hex">
+          </div>
         </div>
       </div>
       <div class="field-group">
@@ -455,19 +543,29 @@
         <div class="color-row">
           <div class="swatch on" data-lc="accent" id="lcAccentSwatch" style="background:#1da7d4" title="Same as accent"></div>
           <div class="swatch" data-lc="black" style="background:#000" title="Black"></div>
-          <div class="swatch" data-lc="white" style="background:#fff;border:1px solid #ccc" title="White"></div>
-          <input type="color" id="logoColorPicker" value="#1da7d4" title="Custom highlight logo color">
-          <div class="swatch" data-lc="custom" id="lcCustomSwatch" style="background:#1da7d4;border:1px solid #ccc" title="Custom"></div>
+          <div class="swatch" data-lc="white" style="background:#fff" title="White"></div>
+          <div class="color-pill" id="lcCustomPill">
+            <label class="color-well" title="Pick custom highlight logo color">
+              <input type="color" id="logoColorPicker" value="#1da7d4">
+              <span class="color-well-swatch" id="lcCustomWell" style="background:#1da7d4"></span>
+            </label>
+            <input type="text" class="hex-input" id="lcCustomHex" value="#1da7d4" maxlength="7" spellcheck="false" aria-label="Custom highlight logo color hex">
+          </div>
         </div>
       </div>
       <div class="field-group">
         <label>Background</label>
         <div class="color-row">
-          <div class="swatch on" data-bg="white" style="background:#fff;border:1px solid #ccc" title="White"></div>
+          <div class="swatch on" data-bg="white" style="background:#fff" title="White"></div>
           <div class="swatch" data-bg="black" style="background:#111" title="Black"></div>
           <div class="swatch" data-bg="color" id="bgColorSwatch" style="background:#1da7d4" title="Accent color"></div>
-          <input type="color" id="bgCustom" value="#ffffff" title="Custom background">
-          <div class="swatch" data-bg="custom" id="bgCustomSwatch" style="background:#ffffff;border:1px solid #ccc" title="Custom"></div>
+          <div class="color-pill" id="bgCustomPill">
+            <label class="color-well" title="Pick custom background color">
+              <input type="color" id="bgCustom" value="#ffffff">
+              <span class="color-well-swatch" id="bgCustomWell" style="background:#ffffff"></span>
+            </label>
+            <input type="text" class="hex-input" id="bgCustomHex" value="#ffffff" maxlength="7" spellcheck="false" aria-label="Custom background hex">
+          </div>
         </div>
       </div>
       <div class="field-group">
@@ -554,7 +652,7 @@ let customLabelTouched = false;
 let volPos = 'below-logo';
 let volSizePct = 100;
 let volColor = 'auto';
-let volColorCustom = '#ffffff';
+let volColorCustom = '#111111';
 let logoPrimaryMode = 'auto';
 let logoPrimaryCustom = '#000000';
 let logoColorMode = 'accent';
@@ -1991,21 +2089,84 @@ document.getElementById('volSize').addEventListener('input',e=>{
   document.getElementById('volSizeVal').textContent=volSizePct;
   draw();
 });
-document.querySelectorAll('.swatch[data-vc]').forEach(sw=>{
-  sw.addEventListener('click',()=>{
-    document.querySelectorAll('.swatch[data-vc]').forEach(s=>s.classList.remove('on'));
-    sw.classList.add('on');
-    volColor=sw.dataset.vc;
+// Shared custom color pill helper (color wheel + live editable #hex)
+function normalizeHex(raw) {
+  let s = String(raw || '').trim().replace(/^#/, '');
+  if (/^[0-9a-fA-F]{3}$/.test(s)) {
+    s = s[0] + s[0] + s[1] + s[1] + s[2] + s[2];
+  }
+  return /^[0-9a-fA-F]{6}$/.test(s) ? '#' + s.toLowerCase() : null;
+}
+
+function wireColorGroup({ swatchAttr, pillId, inputId, wellId, hexId, getValue, onPreset, onCustom }) {
+  const pill = document.getElementById(pillId);
+  const input = document.getElementById(inputId);
+  const well = document.getElementById(wellId);
+  const hexEl = document.getElementById(hexId);
+  const swatches = document.querySelectorAll(`.swatch[${swatchAttr}]`);
+
+  function activateCustom(hex) {
+    swatches.forEach(s => s.classList.remove('on'));
+    pill.classList.add('on');
+    pill.classList.remove('invalid');
+    input.value = hex;
+    well.style.background = hex;
+    if (document.activeElement !== hexEl) hexEl.value = hex;
+    onCustom(hex);
     draw();
+  }
+
+  swatches.forEach(sw => {
+    sw.addEventListener('click', () => {
+      swatches.forEach(s => s.classList.remove('on'));
+      sw.classList.add('on');
+      pill.classList.remove('on', 'invalid');
+      onPreset(sw.getAttribute(swatchAttr));
+      draw();
+    });
   });
-});
-document.getElementById('vcCustom').addEventListener('input',e=>{
-  volColorCustom=e.target.value;
-  document.getElementById('vcCustomSwatch').style.background=volColorCustom;
-  volColor='custom';
-  document.querySelectorAll('.swatch[data-vc]').forEach(s=>s.classList.remove('on'));
-  document.getElementById('vcCustomSwatch').classList.add('on');
-  draw();
+
+  input.addEventListener('input', e => activateCustom(e.target.value.toLowerCase()));
+  input.addEventListener('click', () => activateCustom(input.value.toLowerCase()));
+  hexEl.addEventListener('focus', () => {
+    activateCustom(input.value.toLowerCase());
+    hexEl.select();
+  });
+  hexEl.addEventListener('input', e => {
+    const norm = normalizeHex(e.target.value);
+    if (norm) {
+      activateCustom(norm);
+    } else {
+      pill.classList.add('invalid');
+    }
+  });
+  hexEl.addEventListener('blur', () => {
+    const norm = normalizeHex(hexEl.value);
+    const cur = norm || getValue();
+    pill.classList.remove('invalid');
+    hexEl.value = cur;
+    input.value = cur;
+    well.style.background = cur;
+  });
+
+  return {
+    setDisplay(hex) {
+      input.value = hex;
+      well.style.background = hex;
+      if (document.activeElement !== hexEl) hexEl.value = hex;
+    }
+  };
+}
+
+wireColorGroup({
+  swatchAttr: 'data-vc',
+  pillId: 'vcCustomPill',
+  inputId: 'vcCustom',
+  wellId: 'vcCustomWell',
+  hexId: 'vcCustomHex',
+  getValue: () => volColorCustom,
+  onPreset: mode => { volColor = mode; },
+  onCustom: hex => { volColorCustom = hex; volColor = 'custom'; },
 });
 
 document.querySelectorAll('.pos-btn').forEach(btn=>{
@@ -2056,47 +2217,75 @@ document.getElementById('regenBtn').addEventListener('click',()=>{
 });
 
 // Colors
+let logoPrimaryCtrl, logoHighlightCtrl;
 function syncAccentSwatches() {
-  document.getElementById('bgColorSwatch').style.background=accentColor;
-  document.getElementById('ibColorSwatch').style.background=accentColor;
-  document.getElementById('vcAccentSwatch').style.background=accentColor;
-  document.getElementById('lpcAccentSwatch').style.background=accentColor;
-  document.getElementById('lcAccentSwatch').style.background=accentColor;
-  if (logoColorMode==='accent') document.getElementById('logoColorPicker').value=accentColor;
-  if (logoPrimaryMode==='accent') document.getElementById('logoPrimaryPicker').value=accentColor;
+  document.getElementById('bgColorSwatch').style.background = accentColor;
+  document.getElementById('ibColorSwatch').style.background = accentColor;
+  document.getElementById('vcAccentSwatch').style.background = accentColor;
+  document.getElementById('lpcAccentSwatch').style.background = accentColor;
+  document.getElementById('lcAccentSwatch').style.background = accentColor;
+  if (logoColorMode === 'accent' && logoHighlightCtrl) logoHighlightCtrl.setDisplay(accentColor);
+  if (logoPrimaryMode === 'accent' && logoPrimaryCtrl) logoPrimaryCtrl.setDisplay(accentColor);
 }
-document.getElementById('colorPicker').addEventListener('input',e=>{
-  accentColor=e.target.value;
-  syncAccentSwatches();
-  document.querySelectorAll('.swatch[data-c]').forEach(s=>s.classList.remove('on'));
-  draw();
-});
-document.querySelectorAll('.swatch[data-c]').forEach(sw=>{
-  sw.addEventListener('click',()=>{
-    document.querySelectorAll('.swatch[data-c]').forEach(s=>s.classList.remove('on'));
-    sw.classList.add('on');
-    accentColor=sw.dataset.c;
-    document.getElementById('colorPicker').value=accentColor;
-    syncAccentSwatches();
-    draw();
+
+function setAccentColor(hex) {
+  accentColor = hex.toLowerCase();
+  document.getElementById('colorPicker').value = accentColor;
+  document.getElementById('accentWell').style.background = accentColor;
+  const hexEl = document.getElementById('accentHex');
+  if (document.activeElement !== hexEl) hexEl.value = accentColor;
+  document.getElementById('accentPill').classList.remove('invalid');
+  document.querySelectorAll('.swatch[data-c]').forEach(s => {
+    s.classList.toggle('on', s.dataset.c.toLowerCase() === accentColor);
   });
+  syncAccentSwatches();
+  draw();
+}
+
+document.getElementById('colorPicker').addEventListener('input', e => setAccentColor(e.target.value));
+document.getElementById('accentHex').addEventListener('focus', e => e.target.select());
+document.getElementById('accentHex').addEventListener('input', e => {
+  const norm = normalizeHex(e.target.value);
+  if (norm) setAccentColor(norm);
+  else document.getElementById('accentPill').classList.add('invalid');
+});
+document.getElementById('accentHex').addEventListener('blur', e => {
+  const norm = normalizeHex(e.target.value);
+  document.getElementById('accentPill').classList.remove('invalid');
+  e.target.value = norm || accentColor;
+});
+document.getElementById('accentCopyBtn').addEventListener('click', () => {
+  const btn = document.getElementById('accentCopyBtn');
+  if (navigator.clipboard && navigator.clipboard.writeText) {
+    navigator.clipboard.writeText(accentColor).then(() => {
+      btn.textContent = 'Copied';
+      setTimeout(() => { btn.textContent = 'Copy'; }, 1200);
+    }).catch(() => {});
+  }
+});
+if (window.EyeDropper) {
+  const eyeBtn = document.getElementById('accentEyeBtn');
+  eyeBtn.style.display = 'inline-block';
+  eyeBtn.addEventListener('click', async () => {
+    try {
+      const res = await new window.EyeDropper().open();
+      if (res && res.sRGBHex) setAccentColor(res.sRGBHex);
+    } catch (e) {}
+  });
+}
+document.querySelectorAll('.swatch[data-c]').forEach(sw => {
+  sw.addEventListener('click', () => setAccentColor(sw.dataset.c));
 });
 
-document.querySelectorAll('.swatch[data-bg]').forEach(sw=>{
-  sw.addEventListener('click',()=>{
-    document.querySelectorAll('.swatch[data-bg]').forEach(s=>s.classList.remove('on'));
-    sw.classList.add('on');
-    bgMode=sw.dataset.bg;
-    draw();
-  });
-});
-document.getElementById('bgCustom').addEventListener('input',e=>{
-  bgCustomColor=e.target.value;
-  document.getElementById('bgCustomSwatch').style.background=bgCustomColor;
-  bgMode='custom';
-  document.querySelectorAll('.swatch[data-bg]').forEach(s=>s.classList.remove('on'));
-  document.getElementById('bgCustomSwatch').classList.add('on');
-  draw();
+wireColorGroup({
+  swatchAttr: 'data-bg',
+  pillId: 'bgCustomPill',
+  inputId: 'bgCustom',
+  wellId: 'bgCustomWell',
+  hexId: 'bgCustomHex',
+  getValue: () => bgCustomColor,
+  onPreset: mode => { bgMode = mode; },
+  onCustom: hex => { bgCustomColor = hex; bgMode = 'custom'; },
 });
 
 document.getElementById('opacity').addEventListener('input',e=>{
@@ -2159,43 +2348,31 @@ document.querySelectorAll('[data-orient]').forEach(btn=>{
 });
 
 // Logo color wiring
-document.getElementById('logoPrimaryPicker').addEventListener('input',e=>{
-  logoPrimaryCustom=e.target.value;
-  document.getElementById('lpcCustomSwatch').style.background=logoPrimaryCustom;
-  logoPrimaryMode='custom';
-  document.querySelectorAll('.swatch[data-lpc]').forEach(s=>s.classList.remove('on'));
-  document.getElementById('lpcCustomSwatch').classList.add('on');
-  draw();
+logoPrimaryCtrl = wireColorGroup({
+  swatchAttr: 'data-lpc',
+  pillId: 'lpcCustomPill',
+  inputId: 'logoPrimaryPicker',
+  wellId: 'lpcCustomWell',
+  hexId: 'lpcCustomHex',
+  getValue: () => logoPrimaryCustom,
+  onPreset: mode => {
+    logoPrimaryMode = mode;
+    if (mode === 'accent' && logoPrimaryCtrl) logoPrimaryCtrl.setDisplay(accentColor);
+  },
+  onCustom: hex => { logoPrimaryCustom = hex; logoPrimaryMode = 'custom'; },
 });
-document.querySelectorAll('.swatch[data-lpc]').forEach(sw=>{
-  sw.addEventListener('click',()=>{
-    document.querySelectorAll('.swatch[data-lpc]').forEach(s=>s.classList.remove('on'));
-    sw.classList.add('on');
-    logoPrimaryMode=sw.dataset.lpc;
-    if (logoPrimaryMode==='accent') {
-      document.getElementById('logoPrimaryPicker').value=accentColor;
-    }
-    draw();
-  });
-});
-document.getElementById('logoColorPicker').addEventListener('input',e=>{
-  logoColorCustom=e.target.value;
-  document.getElementById('lcCustomSwatch').style.background=logoColorCustom;
-  logoColorMode='custom';
-  document.querySelectorAll('.swatch[data-lc]').forEach(s=>s.classList.remove('on'));
-  document.getElementById('lcCustomSwatch').classList.add('on');
-  draw();
-});
-document.querySelectorAll('.swatch[data-lc]').forEach(sw=>{
-  sw.addEventListener('click',()=>{
-    document.querySelectorAll('.swatch[data-lc]').forEach(s=>s.classList.remove('on'));
-    sw.classList.add('on');
-    logoColorMode=sw.dataset.lc;
-    if (logoColorMode==='accent') {
-      document.getElementById('logoColorPicker').value=accentColor;
-    }
-    draw();
-  });
+logoHighlightCtrl = wireColorGroup({
+  swatchAttr: 'data-lc',
+  pillId: 'lcCustomPill',
+  inputId: 'logoColorPicker',
+  wellId: 'lcCustomWell',
+  hexId: 'lcCustomHex',
+  getValue: () => logoColorCustom,
+  onPreset: mode => {
+    logoColorMode = mode;
+    if (mode === 'accent' && logoHighlightCtrl) logoHighlightCtrl.setDisplay(accentColor);
+  },
+  onCustom: hex => { logoColorCustom = hex; logoColorMode = 'custom'; },
 });
 document.getElementById('applyRes').addEventListener('click',()=>{
   let w=Math.max(100,Math.min(8000,+document.getElementById('resW').value));
