@@ -275,7 +275,10 @@
             <div class="swatch" data-ib="color" id="ibColorSwatch" style="background:#1da7d4" title="Accent color"></div>
           </div>
         </div>
-        <button class="btn" id="clearImg">Remove image</button>
+        <div class="two-col">
+          <button class="btn" id="resetLogo">Reset R² logo</button>
+          <button class="btn" id="clearImg">Remove image</button>
+        </div>
       </div>
     </div>
 
@@ -437,12 +440,24 @@
         </div>
       </div>
       <div class="field-group">
-        <label>Logo highlight color <span style="font-size:10px;color:var(--muted)">(the blue in the R² logo)</span></label>
+        <label>Logo primary color <span style="font-size:10px;color:var(--muted)">(R + REPLICATION)</span></label>
+        <div class="color-row">
+          <div class="swatch on" data-lpc="auto" style="background:linear-gradient(135deg,#111 50%,#fff 50%);border:1px solid #ccc" title="Auto (black on light bg, white on dark bg)"></div>
+          <div class="swatch" data-lpc="black" style="background:#000" title="Black"></div>
+          <div class="swatch" data-lpc="white" style="background:#fff;border:1px solid #ccc" title="White"></div>
+          <div class="swatch" data-lpc="accent" id="lpcAccentSwatch" style="background:#1da7d4" title="Same as accent (monochrome logo)"></div>
+          <input type="color" id="logoPrimaryPicker" value="#000000" title="Custom primary logo color">
+          <div class="swatch" data-lpc="custom" id="lpcCustomSwatch" style="background:#000000;border:1px solid #ccc" title="Custom"></div>
+        </div>
+      </div>
+      <div class="field-group">
+        <label>Logo highlight color <span style="font-size:10px;color:var(--muted)">(second R + RESEARCH)</span></label>
         <div class="color-row">
           <div class="swatch on" data-lc="accent" id="lcAccentSwatch" style="background:#1da7d4" title="Same as accent"></div>
-          <input type="color" id="logoColorPicker" value="#1da7d4" title="Custom logo color">
+          <div class="swatch" data-lc="black" style="background:#000" title="Black"></div>
+          <div class="swatch" data-lc="white" style="background:#fff;border:1px solid #ccc" title="White"></div>
+          <input type="color" id="logoColorPicker" value="#1da7d4" title="Custom highlight logo color">
           <div class="swatch" data-lc="custom" id="lcCustomSwatch" style="background:#1da7d4;border:1px solid #ccc" title="Custom"></div>
-          <span style="font-size:11px;color:var(--muted);align-self:center">or custom →</span>
         </div>
       </div>
       <div class="field-group">
@@ -540,6 +555,8 @@ let volPos = 'below-logo';
 let volSizePct = 100;
 let volColor = 'auto';
 let volColorCustom = '#ffffff';
+let logoPrimaryMode = 'auto';
+let logoPrimaryCustom = '#000000';
 let logoColorMode = 'accent';
 let logoColorCustom = '#1da7d4';
 let canvasOrientation = 'landscape';
@@ -1701,13 +1718,32 @@ function getImageRect() {
   return {x,y,w:iw,h:ih};
 }
 
+function isDarkHex(h) {
+  if (!h || h.length < 7) return false;
+  let { r, g, b } = hexToRgb(h);
+  return (0.299 * r + 0.587 * g + 0.114 * b) < 140;
+}
+
+function getLogoPrimaryColor() {
+  if (logoPrimaryMode === 'auto') return isDarkHex(getBg()) ? '#ffffff' : '#000000';
+  if (logoPrimaryMode === 'black') return '#000000';
+  if (logoPrimaryMode === 'white') return '#ffffff';
+  if (logoPrimaryMode === 'accent') return accentColor;
+  return logoPrimaryCustom;
+}
+
 function getLogoColor() {
-  return logoColorMode === 'accent' ? accentColor : logoColorCustom;
+  if (logoColorMode === 'accent') return accentColor;
+  if (logoColorMode === 'black') return '#000000';
+  if (logoColorMode === 'white') return '#ffffff';
+  return logoColorCustom;
 }
 
 function getRecoloredDefaultLogo() {
+  let pc = getLogoPrimaryColor().toLowerCase();
   let lc = getLogoColor().toLowerCase();
-  if (recoloredLogoCache.color === lc && recoloredLogoCache.canvas) {
+  let key = pc + '|' + lc;
+  if (recoloredLogoCache.color === key && recoloredLogoCache.canvas) {
     return recoloredLogoCache.canvas;
   }
   try {
@@ -1718,23 +1754,28 @@ function getRecoloredDefaultLogo() {
     octx.drawImage(uploadedImage, 0, 0);
     let imgData = octx.getImageData(0, 0, off.width, off.height);
     let d = imgData.data;
-    let { r: tr, g: tg, b: tb } = hexToRgb(lc);
-    // r2.png is pure black + cyan (#009dd0) with anti-aliased edges.
-    // Any R channel present in a cyan pixel is white/gray blend; (b - r) / 208
-    // isolates the exact cyan ink weight so both black-to-color and white-to-color
-    // edges stay smoothly anti-aliased.
+    let { r: pr, g: pg, b: pb } = hexToRgb(pc);
+    let { r: hr, g: hg, b: hb } = hexToRgb(lc);
+    // r2.png contains black primary ink (R + REPLICATION) and cyan highlight ink
+    // (#009dd0, second R + RESEARCH). Normalizing (b - r) against the non-white
+    // headroom (255 - r) isolates the exact cyan proportion even on light
+    // anti-aliased fringes, allowing seamless two-channel recoloring with zero
+    // halos or seams.
     for (let i = 0; i < d.length; i += 4) {
       if (d[i + 3] === 0) continue;
-      let r = d[i], g = d[i + 1], b = d[i + 2];
-      if (b > r + 4 && g > r + 2) {
-        let c = Math.min(1, (b - r) / 208);
-        d[i]     = Math.min(255, Math.round(r + c * tr));
-        d[i + 1] = Math.min(255, Math.round(r + c * tg));
-        d[i + 2] = Math.min(255, Math.round(r + c * tb));
+      let r = d[i], b = d[i + 2];
+      let c = 0;
+      if (b > r + 4) {
+        let denom = Math.max(1, (208 / 255) * (255 - r));
+        c = Math.min(1, (b - r) / denom);
       }
+      let k = 1 - c;
+      d[i]     = Math.min(255, Math.round(k * pr + c * hr));
+      d[i + 1] = Math.min(255, Math.round(k * pg + c * hg));
+      d[i + 2] = Math.min(255, Math.round(k * pb + c * hb));
     }
     octx.putImageData(imgData, 0, 0);
-    recoloredLogoCache = { color: lc, canvas: off };
+    recoloredLogoCache = { color: key, canvas: off };
     return off;
   } catch (e) {
     // Tainted canvas fallback (e.g. opened directly via file://)
@@ -1759,8 +1800,8 @@ function drawUploadedImage() {
 function drawDefaultLogo() {
   let {x,y,w,h} = getImageRect();
   let pad=W*0.028;
-  let bg = (getBg()==='#ffffff'||getBg()==='#fff')?'#ffffff':'#111111';
-  let fg = bg==='#ffffff'?'#111111':'#ffffff';
+  let bg = isDarkHex(getBg()) ? '#111111' : '#ffffff';
+  let fg = getLogoPrimaryColor();
   let lc = getLogoColor();
   ctx.save();
   ctx.fillStyle=bg;
@@ -1836,9 +1877,7 @@ function drawVolumeLabel() {
   // resolve text color
   let tc;
   if (volColor === 'auto') {
-    let bg2 = getBg();
-    let isDark = bg2 === '#111111' || (bg2 !== '#ffffff' && bg2 !== '#fff');
-    tc = isDark ? '#ffffff' : '#111111';
+    tc = isDarkHex(getBg()) ? '#ffffff' : '#111111';
   } else if (volColor === 'white') { tc = '#ffffff'; }
   else if (volColor === 'black')   { tc = '#111111'; }
   else if (volColor === 'accent')  { tc = accentColor; }
@@ -2017,13 +2056,18 @@ document.getElementById('regenBtn').addEventListener('click',()=>{
 });
 
 // Colors
-document.getElementById('colorPicker').addEventListener('input',e=>{
-  accentColor=e.target.value;
+function syncAccentSwatches() {
   document.getElementById('bgColorSwatch').style.background=accentColor;
   document.getElementById('ibColorSwatch').style.background=accentColor;
   document.getElementById('vcAccentSwatch').style.background=accentColor;
+  document.getElementById('lpcAccentSwatch').style.background=accentColor;
   document.getElementById('lcAccentSwatch').style.background=accentColor;
   if (logoColorMode==='accent') document.getElementById('logoColorPicker').value=accentColor;
+  if (logoPrimaryMode==='accent') document.getElementById('logoPrimaryPicker').value=accentColor;
+}
+document.getElementById('colorPicker').addEventListener('input',e=>{
+  accentColor=e.target.value;
+  syncAccentSwatches();
   document.querySelectorAll('.swatch[data-c]').forEach(s=>s.classList.remove('on'));
   draw();
 });
@@ -2033,11 +2077,7 @@ document.querySelectorAll('.swatch[data-c]').forEach(sw=>{
     sw.classList.add('on');
     accentColor=sw.dataset.c;
     document.getElementById('colorPicker').value=accentColor;
-    document.getElementById('bgColorSwatch').style.background=accentColor;
-    document.getElementById('ibColorSwatch').style.background=accentColor;
-    document.getElementById('vcAccentSwatch').style.background=accentColor;
-    document.getElementById('lcAccentSwatch').style.background=accentColor;
-    if (logoColorMode==='accent') document.getElementById('logoColorPicker').value=accentColor;
+    syncAccentSwatches();
     draw();
   });
 });
@@ -2119,6 +2159,25 @@ document.querySelectorAll('[data-orient]').forEach(btn=>{
 });
 
 // Logo color wiring
+document.getElementById('logoPrimaryPicker').addEventListener('input',e=>{
+  logoPrimaryCustom=e.target.value;
+  document.getElementById('lpcCustomSwatch').style.background=logoPrimaryCustom;
+  logoPrimaryMode='custom';
+  document.querySelectorAll('.swatch[data-lpc]').forEach(s=>s.classList.remove('on'));
+  document.getElementById('lpcCustomSwatch').classList.add('on');
+  draw();
+});
+document.querySelectorAll('.swatch[data-lpc]').forEach(sw=>{
+  sw.addEventListener('click',()=>{
+    document.querySelectorAll('.swatch[data-lpc]').forEach(s=>s.classList.remove('on'));
+    sw.classList.add('on');
+    logoPrimaryMode=sw.dataset.lpc;
+    if (logoPrimaryMode==='accent') {
+      document.getElementById('logoPrimaryPicker').value=accentColor;
+    }
+    draw();
+  });
+});
 document.getElementById('logoColorPicker').addEventListener('input',e=>{
   logoColorCustom=e.target.value;
   document.getElementById('lcCustomSwatch').style.background=logoColorCustom;
@@ -2160,7 +2219,7 @@ if (document.fonts && document.fonts.ready) {
   document.fonts.ready.then(() => draw());
 }
 
-(function loadDefaultLogo() {
+function loadDefaultLogo() {
   // Primary: relative path (works on GitHub Pages where index.html and r2.png
   // live in the same repo). Fallback: raw GitHub URL. Final fallback: drawn logo.
   const sources = [
@@ -2190,7 +2249,12 @@ if (document.fonts && document.fonts.ready) {
     img.src = sources[idx];
   }
   tryLoad();
-})();
+}
+document.getElementById('resetLogo').addEventListener('click', () => {
+  fileInput.value = '';
+  loadDefaultLogo();
+});
+loadDefaultLogo();
 </script>
 </body>
 </html>
