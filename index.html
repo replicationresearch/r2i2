@@ -19,11 +19,14 @@
     --radius: 6px;
   }
   * { box-sizing: border-box; margin: 0; padding: 0; }
+  html, body { height: 100%; }
   body {
     font-family: 'Barlow', sans-serif;
     background: var(--bg);
     color: var(--text);
-    min-height: 100vh;
+    height: 100vh;
+    height: 100dvh;
+    overflow: hidden;
     display: flex;
     flex-direction: column;
   }
@@ -35,6 +38,7 @@
     align-items: center;
     gap: 14px;
     border-bottom: 3px solid var(--accent);
+    flex-shrink: 0;
   }
   .header-left { display: flex; align-items: baseline; gap: 14px; }
   header span {
@@ -48,11 +52,13 @@
     flex: 1;
     gap: 0;
     min-height: 0;
+    overflow: hidden;
   }
   /* ── SIDEBAR ── */
   .sidebar {
     width: 300px;
     flex-shrink: 0;
+    height: 100%;
     background: var(--panel);
     border-right: 1px solid var(--border);
     overflow-y: auto;
@@ -235,13 +241,23 @@
   /* ── MAIN ── */
   .main {
     flex: 1;
+    min-width: 0;
+    height: 100%;
     display: flex;
     flex-direction: column;
     align-items: center;
+    justify-content: center;
     padding: 20px;
     gap: 12px;
     background: #e8e8e5;
-    overflow: auto;
+    overflow: hidden;
+  }
+  @media (max-width: 720px) {
+    html, body { height: auto; }
+    body { height: auto; overflow: auto; }
+    .app { flex-direction: column; overflow: visible; }
+    .sidebar { width: 100%; height: auto; overflow-y: visible; border-right: none; border-bottom: 1px solid var(--border); }
+    .main { height: auto; overflow: visible; }
   }
   .canvas-wrap {
     background: #fff;
@@ -663,19 +679,27 @@ let canvasOrientation = 'landscape';
 const cv = document.getElementById('cover');
 const ctx = cv.getContext('2d');
 const wrap = document.getElementById('canvasWrap');
+const mainEl = document.querySelector('.main');
+
+function fitPreview() {
+  const availW = Math.max(200, (mainEl ? mainEl.clientWidth : window.innerWidth - 300) - 48);
+  const availH = Math.max(200, (mainEl ? mainEl.clientHeight : window.innerHeight - 64) - 76);
+  const maxW = Math.min(availW, 860);
+  const maxH = window.innerWidth <= 720 ? Math.min(window.innerHeight * 0.7, 640) : availH;
+  const scale = Math.min(maxW / W, maxH / H, 1);
+  cv.style.width = Math.round(W * scale) + 'px';
+  cv.style.height = Math.round(H * scale) + 'px';
+}
 
 function setResolution(w, h) {
   W = w; H = h;
   cv.width = w; cv.height = h;
-  // Scale preview to fit in main area
-  const maxW = Math.min(window.innerWidth - 340, 640);
-  const maxH = window.innerHeight - 120;
-  const scale = Math.min(maxW / w, maxH / h, 1);
-  cv.style.width = (w * scale) + 'px';
-  cv.style.height = (h * scale) + 'px';
+  fitPreview();
   document.getElementById('resLabel').textContent = w + ' × ' + h + ' px';
   draw();
 }
+
+window.addEventListener('resize', fitPreview);
 
 // ── SEEDED RNG ─────────────────────────────────────────────────────────────
 function rng(s) { let x = Math.sin(s + 1) * 10000; return x - Math.floor(x); }
