@@ -1,19 +1,19 @@
 # R2I2 — Replication Research Issue Images
 
-A browser-based tool for generating annual cover images for *Replication Research* (R²). Open `r2i2.html` in any modern browser — no installation, no account, no internet connection required after the page loads.
+A browser-based tool for generating annual cover images for *Replication Research* (R²). Open `index.html` in any modern browser — no installation, no account, no internet connection required after the page loads.
 
 ---
 
 ## Quick start
 
-1. Open `r2i2.html` in your browser (Chrome or Firefox recommended).
+1. Open `index.html` in your browser (Chrome or Firefox recommended).
 2. The journal logo loads automatically in the center.
 3. Set **Volume number** and **Year** in the sidebar.
 4. Pick a **pattern** and **accent color** for this year's issue.
 5. Click **↺ Regenerate** until you like the arrangement.
 6. Choose an export resolution and click **⬇ Export PNG**.
 
-That's it. The file is ready to upload to OJS.
+To explore designs, open **Surprise me gallery** above the preview. The 4×4 grid shows 16 different patterns with random colours and settings, keeping your image, issue label and dimensions. An accent-coloured background switches to white so the pattern stays visible. Choose **Shuffle all** for another set. Double-click a cover, tap it or focus it and press Enter to edit it. **Close** or Escape leaves your design unchanged.
 
 ---
 

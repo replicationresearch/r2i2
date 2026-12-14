@@ -356,6 +356,27 @@
     justify-content: center;
   }
   .toolbar span { font-size: 12px; color: var(--muted); }
+  #gallery {
+    margin: auto;
+    padding: 16px;
+    width: min(96vw, 1120px, max(340px, calc((100dvh - 150px) * var(--ratio) + 56px)));
+    max-height: 96dvh;
+    border: none;
+    border-radius: var(--radius);
+    background: var(--bg);
+    color: var(--text);
+  }
+  #gallery::backdrop { background: rgba(0,0,0,.62); }
+  .gallery-actions { display: flex; gap: 8px; align-items: center; flex-wrap: wrap; }
+  .gallery-actions h2 { font-size: 18px; margin-right: auto; }
+  @media (max-width: 480px) {
+    .gallery-actions h2 { flex-basis: 100%; }
+  }
+  #galleryHint { margin: 8px 0 12px; font-size: 14px; }
+  #galleryGrid { display: grid; grid-template-columns: repeat(4, minmax(0, 1fr)); gap: 8px; }
+  #galleryGrid button { border: none; cursor: pointer; background: transparent; }
+  #galleryGrid button:is(:hover, :focus-visible) { outline: 2px solid var(--accent); outline-offset: 1px; }
+  #galleryGrid canvas { width: 100%; height: auto; }
   .pos-grid {
     display: grid;
     grid-template-columns: repeat(3, 1fr);
@@ -805,6 +826,7 @@
   <!-- MAIN PREVIEW -->
   <main class="main">
     <div class="toolbar">
+      <button class="btn btn-primary" id="galleryBtn" aria-haspopup="dialog">Surprise me gallery</button>
       <span id="resLabel">1200 × 800 px</span>
     </div>
     <div class="canvas-wrap" id="canvasWrap">
@@ -812,6 +834,16 @@
     </div>
   </main>
 </div>
+
+<dialog id="gallery" aria-labelledby="galleryTitle" aria-describedby="galleryHint">
+  <div class="gallery-actions">
+    <h2 id="galleryTitle">Surprise me gallery</h2>
+    <button class="btn btn-primary" id="shuffleGallery" autofocus>Shuffle all</button>
+    <button class="btn" id="closeGallery">Close</button>
+  </div>
+  <p id="galleryHint">Double-click a cover to edit it. You can also tap or press Enter.</p>
+  <div id="galleryGrid"></div>
+</dialog>
 
 <script>
 // ── STATE ──────────────────────────────────────────────────────────────────
@@ -849,7 +881,7 @@ let canvasOrientation = 'landscape';
 
 // ── CANVAS SETUP ───────────────────────────────────────────────────────────
 const cv = document.getElementById('cover');
-const ctx = cv.getContext('2d');
+let ctx = cv.getContext('2d');
 const wrap = document.getElementById('canvasWrap');
 const mainEl = document.querySelector('.main');
 
@@ -1298,7 +1330,7 @@ function recFernCells() {
   let pts=[];
   let x=0,y=0;
   for (let i=0;i<n;i++) {
-    let r2=Math.random(), nx,ny;
+    let r2=rng(seed+i), nx,ny;
     if (r2<0.01) { nx=0; ny=y*0.16; }
     else if (r2<0.86) { nx=0.85*x+0.04*y; ny=-0.04*x+0.85*y+1.6; }
     else if (r2<0.93) { nx=0.2*x-0.26*y; ny=0.23*x+0.22*y+1.6; }
@@ -2209,6 +2241,7 @@ function getBg() {
 
 // ── MAIN DRAW ─────────────────────────────────────────────────────────────
 function draw() {
+  ctx.save();
   ctx.clearRect(0,0,W,H);
   ctx.fillStyle=getBg();
   ctx.fillRect(0,0,W,H);
@@ -2218,6 +2251,7 @@ function draw() {
   ctx.strokeStyle='rgba(0,0,0,0.25)';
   ctx.lineWidth=Math.max(2,W*0.002);
   ctx.strokeRect(0,0,W,H);
+  ctx.restore();
 }
 
 // ── UI WIRING ─────────────────────────────────────────────────────────────
@@ -2675,12 +2709,7 @@ function decodeShareCode(raw) {
   }
 }
 
-function applyState(st) {
-  if (!st || typeof st !== 'object') return false;
-  if (typeof st.w === 'number' && st.w >= 100 && st.w <= 8000) W = Math.round(st.w);
-  if (typeof st.h === 'number' && st.h >= 100 && st.h <= 12000) H = Math.round(st.h);
-  if (st.o && ORIENT_PRESETS[st.o]) canvasOrientation = st.o;
-
+function applyPattern(st) {
   if (st.p && PATTERNS[st.p]) {
     patternType = st.p;
     document.getElementById('patternSel').value = patternType;
@@ -2701,6 +2730,15 @@ function applyState(st) {
     document.getElementById('opacity').value = opacityVal;
     document.getElementById('opacVal').textContent = opacityVal;
   }
+}
+
+function applyState(st) {
+  if (!st || typeof st !== 'object') return false;
+  if (typeof st.w === 'number' && st.w >= 100 && st.w <= 8000) W = Math.round(st.w);
+  if (typeof st.h === 'number' && st.h >= 100 && st.h <= 12000) H = Math.round(st.h);
+  if (st.o && ORIENT_PRESETS[st.o]) canvasOrientation = st.o;
+
+  applyPattern(st);
 
   const acNorm = normalizeHex(st.ac);
   if (acNorm) accentColor = acNorm;
@@ -2795,6 +2833,73 @@ function applyState(st) {
   applyOrientation(canvasOrientation, true);
   return true;
 }
+
+// Draw thumbnails in the original cover coordinates so patterns keep their geometry.
+const gallery = document.getElementById('gallery');
+const galleryGrid = document.getElementById('galleryGrid');
+
+function renderGallery() {
+  const original = getState();
+  const editorCtx = ctx;
+  const patterns = Array.from(document.getElementById('patternSel').options);
+  const colors = Array.from(document.querySelectorAll('.swatch[data-c]'));
+  const randomIndex = length => Math.floor(Math.random() * length);
+  const scale = Math.min(1, 540 / Math.max(W, H));
+  gallery.style.setProperty('--ratio', W / H);
+  galleryGrid.replaceChildren();
+
+  function useStyle(style) {
+    ({p: patternType, s: seed, ac: accentColor, d: densityVal,
+      ch: chaosVal, op: opacityVal, bg: bgMode} = style);
+  }
+
+  try {
+    for (let i = 0; i < 16; i++) {
+      const [pattern] = patterns.splice(randomIndex(patterns.length), 1);
+      const color = colors[randomIndex(colors.length)];
+      const style = {
+        p: pattern.value, s: randomIndex(99999), ac: color.dataset.c,
+        d: 2 + randomIndex(6), ch: randomIndex(11), op: 35 + randomIndex(56),
+        // An accent-colored background would hide the pattern.
+        bg: original.bg === 'color' ? 'white' : original.bg
+      };
+      const tile = document.createElement('button');
+      tile.setAttribute('aria-label', 'Edit ' + pattern.text + ', ' + color.title);
+      const preview = document.createElement('canvas');
+      preview.width = Math.round(W * scale);
+      preview.height = Math.round(H * scale);
+      ctx = preview.getContext('2d');
+      ctx.scale(preview.width / W, preview.height / H);
+      useStyle(style);
+      draw();
+
+      function editCover() {
+        gallery.close();
+        applyPattern(style);
+        bgMode = style.bg;
+        bgColorCtrl.syncUI(bgMode, bgCustomColor);
+        setAccentColor(style.ac);
+      }
+      tile.addEventListener('dblclick', editCover);
+      tile.addEventListener('click', event => {
+        if (event.detail === 0 || event.pointerType === 'touch') editCover();
+      });
+      tile.append(preview);
+      galleryGrid.append(tile);
+    }
+  } finally {
+    ctx = editorCtx;
+    useStyle(original);
+  }
+}
+
+document.getElementById('galleryBtn').addEventListener('click', () => {
+  renderGallery();
+  gallery.showModal();
+});
+document.getElementById('shuffleGallery').addEventListener('click', renderGallery);
+document.getElementById('closeGallery').addEventListener('click', () => gallery.close());
+gallery.addEventListener('close', () => galleryGrid.replaceChildren());
 
 // Header popovers (Save/Load & Share)
 const headerMenus = [
