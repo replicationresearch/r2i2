@@ -356,7 +356,7 @@
     justify-content: center;
   }
   .toolbar span { font-size: 12px; color: var(--muted); }
-  #gallery {
+  #favorites, #gallery {
     margin: auto;
     padding: 16px;
     width: min(96vw, 1120px, max(340px, calc((100dvh - 150px) * var(--ratio) + 56px)));
@@ -366,16 +366,36 @@
     background: var(--bg);
     color: var(--text);
   }
-  #gallery::backdrop { background: rgba(0,0,0,.62); }
+  #favorites::backdrop, #gallery::backdrop { background: rgba(0,0,0,.62); }
   .gallery-actions { display: flex; gap: 8px; align-items: center; flex-wrap: wrap; }
   .gallery-actions h2 { font-size: 18px; margin-right: auto; }
   @media (max-width: 480px) {
     .gallery-actions h2 { flex-basis: 100%; }
+    .gallery-actions .btn { padding-inline: 8px; letter-spacing: 0; }
   }
   #galleryHint { margin: 8px 0 12px; font-size: 14px; }
   #galleryGrid { display: grid; grid-template-columns: repeat(4, minmax(0, 1fr)); gap: 8px; }
-  #galleryGrid button { border: none; cursor: pointer; background: transparent; }
-  #galleryGrid button:is(:hover, :focus-visible) { outline: 2px solid var(--accent); outline-offset: 1px; }
+  .cover-option { position: relative; min-width: 0; }
+  .cover-option button { cursor: pointer; border: 0; }
+  .cover-option .open-cover { display: block; width: 100%; background: transparent; }
+  .cover-option .star {
+    position: absolute; top: 4px; right: 4px;
+    width: 30px; height: 30px; border-radius: 50%;
+    background: white; color: #222; font-size: 21px; line-height: 1;
+    box-shadow: 0 1px 5px #0004;
+  }
+  .star[aria-pressed="true"] { color: #754400; background: #ffe29a; }
+  #favorites { width: min(94vw, 900px); }
+  #favorites .gallery-actions h2 { flex-basis: auto; }
+  #favoriteList { display: grid; grid-template-columns: repeat(auto-fit, minmax(min(175px, 100%), 1fr)); gap: 14px; }
+  #favoriteList .cover-option { width: min(100%, 360px); margin: auto; }
+  #favoriteList img { display: block; width: 100%; max-height: 240px; object-fit: contain; margin-bottom: 5px; }
+  #favoriteList .open-cover { font: inherit; font-size: 14px; overflow-wrap: anywhere; }
+  #favoriteHint { margin: 10px 0 16px; font-size: 14px; }
+  @media (max-width: 600px) {
+    #galleryGrid .star { position: static; display: block; margin: 4px auto; width: 100%; border-radius: 4px; box-shadow: none; }
+  }
+  .cover-option button:is(:hover, :focus-visible) { outline: 2px solid var(--accent); outline-offset: 1px; }
   #galleryGrid canvas { width: 100%; height: auto; }
   .pos-grid {
     display: grid;
@@ -826,7 +846,9 @@
   <!-- MAIN PREVIEW -->
   <main class="main">
     <div class="toolbar">
-      <button class="btn btn-primary" id="galleryBtn" aria-haspopup="dialog">Surprise me gallery</button>
+      <button class="btn btn-primary" id="galleryBtn" aria-haspopup="dialog">Surprise me</button>
+      <button class="btn star" id="favoriteBtn" aria-pressed="false">☆ Add to gallery</button>
+      <button class="btn" id="favoritesBtn" aria-haspopup="dialog">My gallery (0)</button>
       <span id="resLabel">1200 × 800 px</span>
     </div>
     <div class="canvas-wrap" id="canvasWrap">
@@ -835,13 +857,23 @@
   </main>
 </div>
 
+<dialog id="favorites" aria-labelledby="favoritesTitle">
+  <div class="gallery-actions">
+    <h2 id="favoritesTitle">My gallery</h2>
+    <button class="btn" id="closeFavorites" autofocus>Close</button>
+  </div>
+  <p id="favoriteHint">Saved in this browser. Choose a cover to edit it or click its star to remove it.</p>
+  <div id="favoriteList"></div>
+</dialog>
+
 <dialog id="gallery" aria-labelledby="galleryTitle" aria-describedby="galleryHint">
   <div class="gallery-actions">
-    <h2 id="galleryTitle">Surprise me gallery</h2>
+    <h2 id="galleryTitle">Surprise me</h2>
     <button class="btn btn-primary" id="shuffleGallery" autofocus>Shuffle all</button>
+    <button class="btn" id="viewGalleryBtn" aria-haspopup="dialog">My gallery (0)</button>
     <button class="btn" id="closeGallery">Close</button>
   </div>
-  <p id="galleryHint">Double-click a cover to edit it. You can also tap or press Enter.</p>
+  <p id="galleryHint">Star a cover to save it to My gallery. Double-click, tap or press Enter to edit.</p>
   <div id="galleryGrid"></div>
 </dialog>
 
@@ -887,7 +919,7 @@ const mainEl = document.querySelector('.main');
 
 function fitPreview() {
   const availW = Math.max(200, (mainEl ? mainEl.clientWidth : window.innerWidth - 300) - 48);
-  const availH = Math.max(200, (mainEl ? mainEl.clientHeight : window.innerHeight - 64) - 76);
+  const availH = Math.max(200, mainEl.clientHeight - mainEl.querySelector('.toolbar').offsetHeight - 52);
   const maxW = Math.min(availW, 860);
   const maxH = window.innerWidth <= 720 ? Math.min(window.innerHeight * 0.7, 640) : availH;
   const scale = Math.min(maxW / W, maxH / H, 1);
@@ -2252,6 +2284,7 @@ function draw() {
   ctx.lineWidth=Math.max(2,W*0.002);
   ctx.strokeRect(0,0,W,H);
   ctx.restore();
+  if (ctx.canvas === cv) syncEditorStar();
 }
 
 // ── UI WIRING ─────────────────────────────────────────────────────────────
@@ -2272,15 +2305,25 @@ fileInput.addEventListener('change',e=>{
   if(e.target.files[0]) loadImage(e.target.files[0]);
 });
 
-function loadImage(file) {
+function loadImage(file, imageId = crypto.randomUUID?.() || String(Math.random()), state = null) {
   let img=new Image();
   img.onload=()=>{
     uploadedImage=img;
     isDefaultLogo=false;
     recoloredLogoCache={color:null,canvas:null};
-    uploadZone.innerHTML='<strong>'+file.name+'</strong>'+Math.round(img.width)+'×'+Math.round(img.height)+' — click to replace';
+    img.sourceFile = file;
+    img.imageId = imageId;
+    URL.revokeObjectURL(img.src);
+    const name = document.createElement('strong');
+    name.textContent = file.name;
+    uploadZone.replaceChildren(name, img.width + '×' + img.height + ' — click to replace');
     uploadZone.classList.add('has-image');
-    draw();
+    if (state) applyState(state);
+    else draw();
+  };
+  img.onerror = () => {
+    URL.revokeObjectURL(img.src);
+    alert('Could not load the cover image.');
   };
   img.src=URL.createObjectURL(file);
 }
@@ -2885,7 +2928,11 @@ function renderGallery() {
         if (event.detail === 0 || event.pointerType === 'touch') editCover();
       });
       tile.append(preview);
-      galleryGrid.append(tile);
+      const state = getState();
+      const logo = uploadedImage;
+      const label = [getIssueLabelText(), pattern.text, color.title].filter(Boolean).join(' · ');
+      galleryGrid.append(coverOption(tile, favoriteKey(state, logo), label,
+        () => toggleFavorite(state, logo, preview, label)));
     }
   } finally {
     ctx = editorCtx;
@@ -3037,15 +3084,15 @@ function writeSavedVersions(list) {
   }
 }
 
-function makeThumbnail() {
+function makeThumbnail(source = cv, tw = 120) {
   try {
-    const tw = 120;
-    const th = Math.max(40, Math.round(tw * (H / W)));
+    tw = Math.min(tw, Math.max(1, Math.round(540 * source.width / source.height)));
+    const th = Math.max(1, Math.round(tw * source.height / source.width));
     const off = document.createElement('canvas');
     off.width = tw;
     off.height = th;
     const octx = off.getContext('2d');
-    octx.drawImage(cv, 0, 0, tw, th);
+    octx.drawImage(source, 0, 0, tw, th);
     return off.toDataURL('image/jpeg', 0.72);
   } catch (e) {
     return '';
@@ -3146,6 +3193,137 @@ document.getElementById('saveVersionBtn').addEventListener('click', handleSaveVe
 document.getElementById('saveNameInput').addEventListener('keydown', e => {
   if (e.key === 'Enter') handleSaveVersion();
 });
+
+// Favorites include the original uploaded File, kept locally outside share codes.
+const favoriteBtn = document.getElementById('favoriteBtn');
+const favoritesBtn = document.getElementById('favoritesBtn');
+const viewGalleryBtn = document.getElementById('viewGalleryBtn');
+const favorites = document.getElementById('favorites');
+const favoriteList = document.getElementById('favoriteList');
+const savedFavorites = new Map();
+
+function favoriteKey(state, logo) {
+  return encodeShareCode(state) + ':' + (logo?.imageId || '');
+}
+
+function syncStar(button, key) {
+  const active = savedFavorites.has(key);
+  button.setAttribute('aria-pressed', active);
+  button.title = (active ? 'Remove from My gallery' : 'Add to My gallery');
+  button.setAttribute('aria-label', button.title + (button.dataset.label ? ' — ' + button.dataset.label : ''));
+  button.textContent = active ? '★' : '☆';
+  if (button === favoriteBtn) button.textContent += active ? ' In gallery' : ' Add to gallery';
+}
+
+function coverOption(open, key, label, onStar) {
+  const option = document.createElement('div');
+  option.className = 'cover-option';
+  open.className = 'open-cover';
+  const star = document.createElement('button');
+  star.className = 'star';
+  star.dataset.key = key;
+  star.dataset.label = label;
+  syncStar(star, key);
+  star.addEventListener('click', onStar);
+  option.append(open, star);
+  return option;
+}
+
+function syncEditorStar() {
+  syncStar(favoriteBtn, favoriteKey(getState(), uploadedImage));
+}
+
+function syncFavorites() {
+  viewGalleryBtn.textContent = favoritesBtn.textContent = 'My gallery (' + savedFavorites.size + ')';
+  syncEditorStar();
+  galleryGrid.querySelectorAll('.star').forEach(star => syncStar(star, star.dataset.key));
+  if (favorites.open) renderFavorites();
+}
+
+const favoritesDB = new Promise((resolve, reject) => {
+  const request = indexedDB.open('r2i2_favorites', 1);
+  request.onupgradeneeded = () => request.result.createObjectStore('covers', {keyPath: 'key'});
+  request.onerror = () => reject(request.error);
+  request.onsuccess = () => {
+    const db = request.result;
+    const read = db.transaction('covers').objectStore('covers').getAll();
+    read.onerror = () => reject(read.error);
+    read.onsuccess = () => {
+      for (const item of read.result) savedFavorites.set(item.key, item);
+      syncFavorites();
+      resolve(db);
+    };
+  };
+});
+favoritesDB.catch(() => {
+  favoritesBtn.textContent = 'My gallery unavailable';
+  viewGalleryBtn.disabled = favoritesBtn.disabled = true;
+});
+
+function toggleFavorite(state, logo, source, label) {
+  const key = favoriteKey(state, logo);
+  if (savedFavorites.has(key)) return updateFavorite(key);
+  updateFavorite(key, {
+    key, state, label, file: logo?.sourceFile, imageId: logo?.imageId,
+    thumb: makeThumbnail(source, 360), savedAt: Date.now()
+  });
+}
+
+async function updateFavorite(key, item = null) {
+  try {
+    const db = await favoritesDB;
+    const tx = db.transaction('covers', 'readwrite');
+    const store = tx.objectStore('covers');
+    if (!item) store.delete(key);
+    else store.put(item);
+    tx.oncomplete = () => {
+      if (!item) savedFavorites.delete(key);
+      else savedFavorites.set(key, item);
+      syncFavorites();
+    };
+    tx.onabort = () => alert('Could not update My gallery. Check available browser storage.');
+  } catch {
+    alert('Could not update My gallery. Allow browser storage and try again.');
+  }
+}
+
+function renderFavorites() {
+  favoriteList.replaceChildren();
+  if (!savedFavorites.size) favoriteList.textContent = 'Use the star in Surprise me or the editor to save a cover here.';
+  const items = [...savedFavorites.values()].sort((a,b) => b.savedAt - a.savedAt);
+  for (const item of items) {
+    const open = document.createElement('button');
+    if (item.thumb) {
+      const img = document.createElement('img');
+      img.src = item.thumb;
+      img.alt = '';
+      open.append(img);
+    }
+    open.append(item.label);
+    open.addEventListener('click', () => {
+      favorites.close();
+      if (gallery.open) gallery.close();
+      if (item.file) loadImage(item.file, item.imageId, item.state);
+      else {
+        if (!item.state.nl && !isDefaultLogo) uploadedImage = null;
+        applyState(item.state);
+      }
+    });
+    favoriteList.append(coverOption(open, item.key, item.label, () => updateFavorite(item.key)));
+  }
+}
+
+favoriteBtn.addEventListener('click', () => {
+  const pattern = document.getElementById('patternSel').selectedOptions[0].text;
+  toggleFavorite(getState(), uploadedImage, cv, [getIssueLabelText(), pattern].filter(Boolean).join(' · '));
+});
+function showFavorites() {
+  renderFavorites();
+  favorites.showModal();
+}
+favoritesBtn.addEventListener('click', showFavorites);
+viewGalleryBtn.addEventListener('click', showFavorites);
+document.getElementById('closeFavorites').addEventListener('click', () => favorites.close());
 
 // Init — set year field to current year, load shared hash if present, and load default logo
 document.getElementById('volYear').value = volYear;

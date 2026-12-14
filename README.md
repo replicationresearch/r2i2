@@ -13,7 +13,7 @@ A browser-based tool for generating annual cover images for *Replication Researc
 5. Click **↺ Regenerate** until you like the arrangement.
 6. Choose an export resolution and click **⬇ Export PNG**.
 
-To explore designs, open **Surprise me gallery** above the preview. The 4×4 grid shows 16 different patterns with random colours and settings, keeping your image, issue label and dimensions. An accent-coloured background switches to white so the pattern stays visible. Choose **Shuffle all** for another set. Double-click a cover, tap it or focus it and press Enter to edit it. **Close** or Escape leaves your design unchanged.
+To explore designs, open **Surprise me** above the preview. The 4×4 grid shows 16 different patterns with random colours and settings, keeping your image, issue label and dimensions. An accent-coloured background switches to white so the pattern stays visible. Choose **Shuffle all** for another set. Double-click a cover, tap it or focus it and press Enter to edit it. **Close** or Escape leaves your design unchanged.
 
 ---
 
@@ -129,7 +129,9 @@ OJS displays the cover on the issue archive page and in the table of contents.
 
 ## Year-to-year workflow
 
-There is no saved state — settings reset when you reload the page. The suggested workflow for keeping covers consistent across years:
+Click **☆ Add to gallery** above the preview or the star on any gallery cover to save a snapshot in this browser, including any uploaded image. Open **My gallery** to edit a snapshot. Star the edited design to keep both versions. Click a filled star to remove that cover from My gallery. Clearing site data removes saved covers, so export covers you want to archive.
+
+To keep covers consistent across years, follow these steps.
 
 1. Note down the accent color hex value and pattern name for each year's cover (a simple spreadsheet works well).
 2. For the new issue, pick a color and pattern that haven't been used before.
