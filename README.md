@@ -1,6 +1,6 @@
 # R2I2 — Replication Research Issue Images
 
-A browser-based tool for generating annual cover images for *Replication Research* (R²). Open `index.html` in any modern browser — no installation, no account, no internet connection required after the page loads.
+A browser-based tool for generating annual cover images for *Replication Research* (R2). Open `index.html` in any modern browser — no installation, no account, no internet connection required after the page loads.
 
 ---
 
@@ -32,7 +32,7 @@ The journal logo (`pageHeaderLogoImage_en_US.png`) is loaded automatically when 
 | **Image size** | How wide the image is as a percentage of the cover width |
 | **Padding from edge** | Gap between the image and the nearest edge (only matters when not centered) |
 | **Image background** | Fills the area behind the image: transparent, white, black, or the current accent color |
-| **Remove image** | Replaces the uploaded image with the drawn R² logo fallback |
+| **Remove image** | Replaces the uploaded image with the drawn R2 logo fallback |
 
 ### Issue label
 

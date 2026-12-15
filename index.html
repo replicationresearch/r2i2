@@ -969,7 +969,7 @@
           </div>
         </div>
         <div class="two-col">
-          <button class="btn" id="resetLogo">Reset R² logo</button>
+          <button class="btn" id="resetLogo">Reset R2 logo</button>
           <button class="btn" id="clearImg">Remove image</button>
         </div>
       </div>
@@ -5103,7 +5103,7 @@ function loadDefaultLogo() {
     img.onerror = () => {
       idx++;
       if (idx < sources.length) { tryLoad(); return; }
-      // all sources failed — fall back to the drawn R² logo
+      // all sources failed — fall back to the drawn R2 logo
       uploadZone.innerHTML = '<strong>Click or drop image</strong>PNG, JPG, SVG, WEBP';
       uploadZone.classList.remove('has-image');
       draw();
