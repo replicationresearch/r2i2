@@ -306,7 +306,62 @@
   .two-col { display: grid; grid-template-columns: 1fr 1fr; gap: 6px; }
   .three-col { display: grid; grid-template-columns: 1fr 1fr 1fr; gap: 6px; }
   .field-group { display: flex; flex-direction: column; gap: 4px; }
-  #fxPanel { gap: 10px; }
+
+  /* ── Collapsible sidebar sections ── */
+  .sidebar { gap: 0; padding: 8px 16px 24px; }
+  .sec-tools { display: flex; justify-content: flex-end; gap: 10px; padding: 0 0 4px; }
+  .link-btn { background: none; border: none; padding: 2px 0; font: 600 11px 'Barlow', sans-serif; color: var(--muted); cursor: pointer; }
+  .link-btn:hover { color: var(--text); text-decoration: underline; }
+  details.sec { border-bottom: 1px solid var(--border); }
+  #volFields[style*="none"] + #volHint { display: none; }
+  details.sec > summary {
+    list-style: none; cursor: pointer; user-select: none;
+    display: flex; align-items: center; justify-content: space-between;
+    padding: 12px 0; font-size: 11px; font-weight: 700; letter-spacing: 0.12em;
+    text-transform: uppercase; color: var(--text);
+  }
+  details.sec > summary::-webkit-details-marker { display: none; }
+  details.sec > summary::after { content: '▾'; font-size: 12px; color: var(--muted); transition: transform 0.15s; }
+  details.sec:not([open]) > summary::after { transform: rotate(-90deg); }
+  details.sec > summary:hover { color: var(--accent); }
+  details.sec > .section { padding: 0 0 16px; gap: 12px; }
+  details.sub { border: 1px solid var(--border); border-radius: var(--radius); background: #fafafa; }
+  details.sub > summary { cursor: pointer; padding: 7px 10px; font-size: 12px; font-weight: 600; color: var(--muted); }
+  details.sub > summary:hover { color: var(--text); }
+  details.sub > .sub-body { display: flex; flex-direction: column; gap: 12px; padding: 4px 10px 10px; }
+  .word-label { display: flex; align-items: baseline; gap: 5px; flex-wrap: wrap; color: var(--text); font-weight: 600; }
+  .word-label em, .muted-note { font-style: normal; font-weight: 400; color: var(--muted); font-size: 11px; }
+  .logo-word {
+    font: 800 15px/1 'Barlow Condensed', 'Barlow', Arial, sans-serif; letter-spacing: 0.02em;
+    padding: 3px 6px; border-radius: 4px; background: #fff; border: 1px solid var(--border);
+  }
+  /* Volume stepper */
+  .vol-stepper { display: grid; grid-template-columns: 34px 1fr 1fr 34px; gap: 6px; align-items: end; }
+  .vol-cell { display: flex; flex-direction: column; gap: 2px; margin: 0; }
+  .vol-cell span { font-size: 11px; color: var(--muted); }
+  .vol-cell input { text-align: center; font-weight: 700; font-size: 15px; padding: 6px 4px; }
+  .step-btn {
+    height: 34px; min-width: 34px; border: 1px solid var(--border); border-radius: var(--radius);
+    background: #fff; font: 700 18px/1 'Barlow', sans-serif; color: var(--text); cursor: pointer;
+  }
+  .step-btn:hover { background: var(--bg); border-color: #bbb; }
+  .pattern-picker { display: grid; grid-template-columns: 34px 1fr 34px; gap: 6px; align-items: center; }
+  .pattern-picker select { height: 34px; }
+  /* Fractal lab drawer */
+  .fx-drawer {
+    width: 300px; flex-shrink: 0; height: 100%; overflow-y: auto; background: var(--panel);
+    border-left: 1px solid var(--border); padding: 12px 16px 24px;
+    display: flex; flex-direction: column; gap: 12px;
+  }
+  .fx-head {
+    display: flex; align-items: center; justify-content: space-between;
+    font-size: 11px; font-weight: 700; letter-spacing: 0.12em; text-transform: uppercase;
+    padding-bottom: 8px; border-bottom: 1px solid var(--border);
+  }
+  .fx-head .step-btn { height: 28px; min-width: 28px; font-size: 16px; }
+  @media (max-width: 720px) {
+    .fx-drawer { width: 100%; height: auto; overflow-y: visible; border-left: none; border-top: 1px solid var(--border); }
+  }
   #fxJuliaFields, #fxLsysFields { display: flex; flex-direction: column; gap: 10px; }
   .fx-info { font-family: ui-monospace, Menlo, Consolas, monospace; word-break: break-word; }
   .fx-check { display: flex; align-items: center; gap: 6px; cursor: pointer; color: var(--text); font-size: 12px; margin: 0; }
@@ -540,10 +595,342 @@
 <div class="app">
   <!-- SIDEBAR -->
   <aside class="sidebar">
+    <div class="sec-tools"><button type="button" class="link-btn" id="secExpandAll">Expand all</button><button type="button" class="link-btn" id="secCollapseAll">Collapse all</button></div>
 
-    <!-- IMAGE UPLOAD -->
-    <div class="section">
-      <div class="section-title">Center image</div>
+    <details class="sec" data-sec="issue" open>
+      <summary>Issue</summary>
+      <div class="section">
+      <div class="two-col">
+        <button class="res-btn on" type="button" data-labelmode="volume" style="text-align:center">Volume &amp; Year</button>
+        <button class="res-btn" type="button" data-labelmode="custom" style="text-align:center">Custom name</button>
+      </div>
+      <div id="volFields" class="vol-stepper">
+        <button class="step-btn" type="button" id="volDown" title="Previous volume (−1 volume, −1 year)" aria-label="Previous volume">−</button>
+        <label class="vol-cell"><span>Volume</span><input type="number" id="volNum" value="1" min="1" max="999"></label>
+        <label class="vol-cell"><span>Year</span><input type="number" id="volYear" value="2025" min="1900" max="2100"></label>
+        <button class="step-btn" type="button" id="volUp" title="Next volume (+1 volume, +1 year)" aria-label="Next volume">+</button>
+      </div>
+      <p class="hint" id="volHint">− / + step volume and year together (Volume 2 | 2026, Volume 3 | 2027 …).</p>
+      <div id="customLabelFields" class="field-group" style="display:none">
+        <label>Custom issue name</label>
+        <input type="text" id="customLabel" placeholder="e.g. Special Issue | AI &amp; Robustness">
+        <p class="hint">Tip: use <code>|</code> as a divider, or leave blank to hide.</p>
+      </div>
+      </div>
+    </details>
+
+    <details class="sec" data-sec="colors" open>
+      <summary>Colors</summary>
+      <div class="section">
+      <div class="field-group">
+        <label class="word-label"><span class="logo-word" id="wordReplication">REPLICATION</span> color <em>· first R &amp; REPLICATION</em></label>
+        <div class="color-row">
+          <div class="swatch on" data-lpc="auto" style="background:linear-gradient(135deg,#111 50%,#fff 50%)" title="Auto (black on light bg, white on dark bg)"></div>
+          <div class="swatch" data-lpc="black" style="background:#000" title="Black"></div>
+          <div class="swatch" data-lpc="white" style="background:#fff" title="White"></div>
+          <div class="swatch" data-lpc="accent" id="lpcAccentSwatch" style="background:#1da7d4" title="Same as RESEARCH color (monochrome logo)"></div>
+          <div class="color-pill" id="lpcCustomPill">
+            <label class="color-well" title="Pick custom primary logo color">
+              <input type="color" id="logoPrimaryPicker" value="#000000">
+              <span class="color-well-swatch" id="lpcCustomWell" style="background:#000000"></span>
+            </label>
+            <input type="text" class="hex-input" id="lpcCustomHex" value="#000000" maxlength="7" spellcheck="false" aria-label="Custom primary logo color hex">
+          </div>
+        </div>
+      </div>
+      <div class="field-group">
+        <label class="word-label"><span class="logo-word" id="wordResearch">RESEARCH</span> color <em>· second R, RESEARCH &amp; pattern</em></label>
+        <div class="color-pill accent-pill on" id="accentPill">
+          <label class="color-well" title="Open color picker">
+            <input type="color" id="colorPicker" value="#1da7d4">
+            <span class="color-well-swatch" id="accentWell" style="background:#1da7d4"></span>
+          </label>
+          <input type="text" class="hex-input" id="accentHex" value="#1da7d4" maxlength="7" spellcheck="false" aria-label="Accent color hex">
+          <button type="button" class="pill-mini-btn" id="accentCopyBtn" title="Copy hex code">Copy</button>
+          <button type="button" class="pill-mini-btn" id="accentEyeBtn" title="Pick color from screen" style="display:none">Pick</button>
+        </div>
+        <div class="color-row" style="margin-top:4px">
+          <div class="swatch on" style="background:#1da7d4" data-c="#1da7d4" title="Sky blue"></div>
+          <div class="swatch" style="background:#e63946" data-c="#e63946" title="Red"></div>
+          <div class="swatch" style="background:#f4a261" data-c="#f4a261" title="Amber"></div>
+          <div class="swatch" style="background:#2a9d8f" data-c="#2a9d8f" title="Teal"></div>
+          <div class="swatch" style="background:#8338ec" data-c="#8338ec" title="Purple"></div>
+          <div class="swatch" style="background:#e9c46a" data-c="#e9c46a" title="Gold"></div>
+          <div class="swatch" style="background:#06d6a0" data-c="#06d6a0" title="Mint"></div>
+          <div class="swatch" style="background:#ef476f" data-c="#ef476f" title="Pink"></div>
+          <div class="swatch" style="background:#023e8a" data-c="#023e8a" title="Navy"></div>
+          <div class="swatch" style="background:#606c38" data-c="#606c38" title="Olive"></div>
+          <div class="swatch" style="background:#ff6b35" data-c="#ff6b35" title="Orange"></div>
+          <div class="swatch" style="background:#b5179e" data-c="#b5179e" title="Magenta"></div>
+        </div>
+      </div>
+      <div class="field-group">
+        <label class="word-label"><span class="logo-word bg-word" id="wordBackground">Background</span> color</label>
+        <div class="color-row">
+          <div class="swatch on" data-bg="white" style="background:#fff" title="White"></div>
+          <div class="swatch" data-bg="black" style="background:#111" title="Black"></div>
+          <div class="swatch" data-bg="color" id="bgColorSwatch" style="background:#1da7d4" title="RESEARCH color"></div>
+          <div class="color-pill" id="bgCustomPill">
+            <label class="color-well" title="Pick custom background color">
+              <input type="color" id="bgCustom" value="#ffffff">
+              <span class="color-well-swatch" id="bgCustomWell" style="background:#ffffff"></span>
+            </label>
+            <input type="text" class="hex-input" id="bgCustomHex" value="#ffffff" maxlength="7" spellcheck="false" aria-label="Custom background hex">
+          </div>
+        </div>
+      </div>
+      <details class="sub">
+        <summary>More color options</summary>
+        <div class="sub-body">
+      <div class="field-group">
+          <label>RESEARCH in the logo only <em class="muted-note">· pattern keeps the RESEARCH color</em></label>
+          <div class="color-row">
+            <div class="swatch on" data-lc="accent" id="lcAccentSwatch" style="background:#1da7d4" title="Same as RESEARCH color"></div>
+            <div class="swatch" data-lc="black" style="background:#000" title="Black"></div>
+            <div class="swatch" data-lc="white" style="background:#fff" title="White"></div>
+            <div class="color-pill" id="lcCustomPill">
+              <label class="color-well" title="Pick custom highlight logo color">
+                <input type="color" id="logoColorPicker" value="#1da7d4">
+                <span class="color-well-swatch" id="lcCustomWell" style="background:#1da7d4"></span>
+              </label>
+              <input type="text" class="hex-input" id="lcCustomHex" value="#1da7d4" maxlength="7" spellcheck="false" aria-label="Custom highlight logo color hex">
+            </div>
+          </div>
+        </div>
+      <div class="field-group">
+          <label>Issue label color</label>
+          <div class="color-row">
+            <div class="swatch on" data-vc="auto" style="background:linear-gradient(135deg,#111 50%,#fff 50%)" title="Auto (contrast)"></div>
+            <div class="swatch" data-vc="white" style="background:#fff" title="White"></div>
+            <div class="swatch" data-vc="black" style="background:#111" title="Black"></div>
+            <div class="swatch" data-vc="accent" id="vcAccentSwatch" style="background:#1da7d4" title="RESEARCH color"></div>
+            <div class="color-pill" id="vcCustomPill">
+              <label class="color-well" title="Pick custom label color">
+                <input type="color" id="vcCustom" value="#111111">
+                <span class="color-well-swatch" id="vcCustomWell" style="background:#111111"></span>
+              </label>
+              <input type="text" class="hex-input" id="vcCustomHex" value="#111111" maxlength="7" spellcheck="false" aria-label="Custom label color hex">
+            </div>
+          </div>
+        </div>
+        </div>
+      </details>
+      </div>
+    </details>
+
+    <details class="sec" data-sec="pattern" open>
+      <summary>Pattern</summary>
+      <div class="section">
+      <div class="field-group">
+        <label for="patternSel">Pattern type</label>
+        <div class="pattern-picker">
+          <button class="step-btn" type="button" id="patPrev" title="Previous pattern" aria-label="Previous pattern">‹</button>
+          <select id="patternSel">
+            <optgroup label="Geometric">
+              <option value="grid_r">Grid of R letterforms</option>
+              <option value="halftone">Halftone dots</option>
+              <option value="lines">Diagonal lines</option>
+              <option value="crosshatch">Crosshatch</option>
+              <option value="triangles">Triangles</option>
+              <option value="waves">Wave bands</option>
+              <option value="hexagons">Hexagons</option>
+              <option value="circles">Concentric rings</option>
+              <option value="diamonds">Diamonds</option>
+              <option value="zigzag">Zigzag stripes</option>
+              <option value="grid_squares">Grid squares</option>
+              <option value="polka" selected>Polka dots</option>
+              <option value="chevrons">Chevrons</option>
+              <option value="checker">Checkerboard</option>
+              <option value="brick">Brick / running bond</option>
+              <option value="weave">Basket weave / plaid</option>
+              <option value="plaid">Tartan plaid (diagonal)</option>
+              <option value="square_rings">Concentric squares</option>
+              <option value="sunburst">Sunburst rays</option>
+              <option value="dot_gradient">Halftone gradient</option>
+              <option value="noisegrid">Data mosaic</option>
+            </optgroup>
+            <optgroup label="Shapes &amp; motifs">
+              <option value="stars">Stars</option>
+              <option value="plus">Plus / crosses</option>
+              <option value="arrows">Arrows</option>
+              <option value="hearts">Hearts</option>
+              <option value="drops">Teardrops / petals</option>
+              <option value="pills">Capsules / pills</option>
+              <option value="scales">Fish scales / fans</option>
+              <option value="moroccan">Moroccan trellis</option>
+              <option value="rings">Scattered rings</option>
+            </optgroup>
+            <optgroup label="Tilings &amp; ornaments">
+              <option value="herringbone">Herringbone parquet</option>
+              <option value="cubes">Isometric cubes</option>
+              <option value="asanoha">Hemp-leaf stars (asanoha)</option>
+              <option value="greek_key">Greek key / meander</option>
+              <option value="star8">Eight-point stars</option>
+              <option value="flower_of_life">Flower of life</option>
+              <option value="bauhaus">Bauhaus tiles</option>
+              <option value="memphis">Memphis confetti</option>
+              <option value="hex_truchet">Hex Truchet curves</option>
+            </optgroup>
+            <optgroup label="Op art &amp; optics">
+              <option value="moire">Moiré rings</option>
+              <option value="op_bulge">Op-art bulge</option>
+              <option value="wavy_lines">Wavy lines</option>
+              <option value="lissajous">Lissajous table</option>
+              <option value="spirograph">Spirograph rosettes</option>
+              <option value="phyllotaxis">Sunflower spiral (phyllotaxis)</option>
+              <option value="plasma">Plasma halftone</option>
+            </optgroup>
+            <optgroup label="Data &amp; tech">
+              <option value="circuit">Circuit board</option>
+              <option value="cellular">Cellular automaton</option>
+              <option value="binary">Binary stream</option>
+              <option value="databars">Bar chart skyline</option>
+            </optgroup>
+            <optgroup label="Organic &amp; generative">
+              <option value="spray">Confetti spray</option>
+              <option value="bubbles">Packed bubbles</option>
+              <option value="contour">Topographic contours</option>
+              <option value="flowfield">Flow field</option>
+              <option value="voronoi">Voronoi cells</option>
+              <option value="maze">Truchet maze</option>
+              <option value="truchet">Truchet arcs</option>
+              <option value="spiral_single">Logarithmic spiral</option>
+              <option value="low_poly">Low-poly facets</option>
+              <option value="ridgelines">Ridgelines</option>
+              <option value="stipple">Noise stipple</option>
+            </optgroup>
+            <optgroup label="Recursive / Fractal">
+              <option value="rec_sierpinski">Sierpiński triangles</option>
+              <option value="rec_cantor">Cantor dust</option>
+              <option value="rec_h_tree">H-tree branches</option>
+              <option value="rec_boxes">Nested boxes</option>
+              <option value="rec_spirals">Recursive spirals</option>
+              <option value="rec_tree">Fractal tree</option>
+              <option value="rec_greek">Greek cross fractal</option>
+              <option value="rec_fern">Barnsley fern cells</option>
+              <option value="rec_penrose">Penrose-like tiles</option>
+              <option value="rec_mondrian">Mondrian subdivisions</option>
+              <option value="rec_koch">Koch snowflakes</option>
+              <option value="rec_pythagoras">Pythagoras tree</option>
+              <option value="rec_circles">Recursive circles</option>
+              <option value="rec_dragon">Dragon curve</option>
+              <option value="rec_trisub">Triangle subdivision</option>
+              <option value="rec_radial">Radial branching</option>
+              <option value="rec_hilbert">Hilbert curve</option>
+              <option value="rec_carpet">Sierpiński carpet</option>
+              <option value="rec_quadtree">Quadtree circles</option>
+              <option value="rec_levy">Lévy C curve</option>
+              <option value="rec_gosper">Gosper flowsnake</option>
+              <option value="rec_arrowhead">Sierpiński arrowhead</option>
+              <option value="rec_quadkoch">Quadratic Koch island</option>
+              <option value="rec_peano">Peano curve</option>
+              <option value="rec_vicsek">Vicsek fractal</option>
+              <option value="rec_tsquare">T-square</option>
+              <option value="rec_apollonian">Apollonian gasket</option>
+              <option value="rec_nflake">N-flake (chaos game)</option>
+              <option value="rec_mandelbrot">Mandelbrot set</option>
+              <option value="rec_julia">Julia set</option>
+            </optgroup>
+            <optgroup label="Fractal lab · endless (↺ = new fractal)">
+              <option value="lab_ifs">Random IFS fractal</option>
+              <option value="lab_flame">Fractal flame</option>
+              <option value="lab_lsys">Random L-system</option>
+              <option value="lab_julia">Julia explorer</option>
+              <option value="lab_mandel">Mandelbrot explorer</option>
+              <option value="lab_custom">Custom L-system (your rules)</option>
+            </optgroup>
+          </select>
+          <button class="step-btn" type="button" id="patNext" title="Next pattern" aria-label="Next pattern">›</button>
+        </div>
+      </div>
+      <button class="btn btn-accent" type="button" id="fxOpenBtn" style="display:none">Fractal lab ▸</button>
+      <div class="field-group">
+        <label>Density — <span id="densVal">5</span></label>
+        <div class="range-row">
+          <input type="range" id="density" min="1" max="10" value="5" step="1">
+        </div>
+      </div>
+      <div class="field-group">
+        <label>Randomness — <span id="chaosVal">4</span></label>
+        <div class="range-row">
+          <input type="range" id="chaos" min="0" max="10" value="4" step="1">
+        </div>
+      </div>
+      <div class="field-group">
+        <label>Pattern opacity — <span id="opacVal">60</span>%</label>
+        <input type="range" id="opacity" min="5" max="100" value="60" step="1">
+      </div>
+      <button class="btn" id="regenBtn">↺ Regenerate</button>
+      </div>
+    </details>
+
+    <details class="sec" data-sec="label">
+      <summary>Issue label style</summary>
+      <div class="section">
+      <div class="field-group">
+        <label>Label position</label>
+        <select id="volPos">
+          <option value="below-logo" selected>Below logo</option>
+          <option value="bottom-center">Bottom center</option>
+          <option value="top-center">Top center</option>
+          <option value="bottom-left">Bottom left</option>
+          <option value="bottom-right">Bottom right</option>
+          <option value="top-left">Top left</option>
+          <option value="top-right">Top right</option>
+        </select>
+      </div>
+      <div class="field-group">
+        <label>Label size — <span id="volSizeVal">100</span>%</label>
+        <input type="range" id="volSize" min="50" max="150" value="100" step="1">
+      </div>
+      <label style="display:flex;align-items:center;gap:6px;cursor:pointer;color:var(--text);font-size:12px;margin:2px 0 0">
+        <input type="checkbox" id="volPillToggle" style="accent-color:var(--accent);cursor:pointer">
+        Show background pill
+      </label>
+      </div>
+    </details>
+
+    <details class="sec" data-sec="size">
+      <summary>Size &amp; resolution</summary>
+      <div class="section">
+      <div class="field-group">
+        <label>Canvas orientation</label>
+        <div class="three-col">
+          <button class="res-btn" data-orient="portrait" style="text-align:center">▯<br>Portrait</button>
+          <button class="res-btn" data-orient="square" style="text-align:center">▪<br>Square</button>
+          <button class="res-btn on" data-orient="landscape" style="text-align:center">▭<br>Landscape</button>
+        </div>
+      </div>
+      <div class="field-group">
+        <label>OJS / Journal presets</label>
+        <div class="res-presets" id="resPresets">
+          <button class="res-btn on" data-w="1200" data-h="800">Landscape — 1200 × 800 px</button>
+          <button class="res-btn" data-w="1920" data-h="1080">Landscape HD — 1920 × 1080 px</button>
+          <button class="res-btn" data-w="2480" data-h="1748">A4 landscape — 2480 × 1748 px</button>
+          <button class="res-btn" data-w="1600" data-h="900">Landscape 16:9 — 1600 × 900 px</button>
+        </div>
+      </div>
+      <hr class="sep">
+      <div class="field-group">
+        <label>Custom resolution</label>
+        <div class="two-col">
+          <div>
+            <label>Width (px)</label>
+            <input type="number" id="resW" value="1200" min="100" max="8000">
+          </div>
+          <div>
+            <label>Height (px)</label>
+            <input type="number" id="resH" value="800" min="100" max="12000">
+          </div>
+        </div>
+        <button class="btn" id="applyRes" style="margin-top:4px">Apply custom size</button>
+      </div>
+      </div>
+    </details>
+
+    <details class="sec" data-sec="image">
+      <summary>Center image</summary>
+      <div class="section">
       <div class="upload-zone has-image" id="uploadZone">
         <strong>r2.png</strong>
         Click or drop to replace
@@ -586,393 +973,8 @@
           <button class="btn" id="clearImg">Remove image</button>
         </div>
       </div>
-    </div>
-
-    <!-- ISSUE LABEL -->
-    <div class="section">
-      <div class="section-title">Issue label</div>
-      <div class="two-col">
-        <button class="res-btn on" type="button" data-labelmode="volume" style="text-align:center">Volume &amp; Year</button>
-        <button class="res-btn" type="button" data-labelmode="custom" style="text-align:center">Custom name</button>
       </div>
-      <div id="volFields" class="two-col">
-        <div class="field-group">
-          <label>Volume number</label>
-          <input type="number" id="volNum" value="1" min="1" max="999">
-        </div>
-        <div class="field-group">
-          <label>Year</label>
-          <input type="number" id="volYear" value="2025" min="1900" max="2100">
-        </div>
-      </div>
-      <div id="customLabelFields" class="field-group" style="display:none">
-        <label>Custom issue name</label>
-        <input type="text" id="customLabel" placeholder="e.g. Special Issue | AI &amp; Robustness">
-        <p class="hint">Tip: use <code>|</code> as a divider, or leave blank to hide.</p>
-      </div>
-      <div class="field-group">
-        <label>Label position</label>
-        <select id="volPos">
-          <option value="below-logo" selected>Below logo</option>
-          <option value="bottom-center">Bottom center</option>
-          <option value="top-center">Top center</option>
-          <option value="bottom-left">Bottom left</option>
-          <option value="bottom-right">Bottom right</option>
-          <option value="top-left">Top left</option>
-          <option value="top-right">Top right</option>
-        </select>
-      </div>
-      <div class="field-group">
-        <label>Label size — <span id="volSizeVal">100</span>%</label>
-        <input type="range" id="volSize" min="50" max="150" value="100" step="1">
-      </div>
-      <div class="field-group">
-        <label>Label color</label>
-        <div class="color-row">
-          <div class="swatch on" data-vc="auto" style="background:linear-gradient(135deg,#111 50%,#fff 50%)" title="Auto (contrast)"></div>
-          <div class="swatch" data-vc="white" style="background:#fff" title="White"></div>
-          <div class="swatch" data-vc="black" style="background:#111" title="Black"></div>
-          <div class="swatch" data-vc="accent" id="vcAccentSwatch" style="background:#1da7d4" title="Accent color"></div>
-          <div class="color-pill" id="vcCustomPill">
-            <label class="color-well" title="Pick custom label color">
-              <input type="color" id="vcCustom" value="#111111">
-              <span class="color-well-swatch" id="vcCustomWell" style="background:#111111"></span>
-            </label>
-            <input type="text" class="hex-input" id="vcCustomHex" value="#111111" maxlength="7" spellcheck="false" aria-label="Custom label color hex">
-          </div>
-        </div>
-      </div>
-      <label style="display:flex;align-items:center;gap:6px;cursor:pointer;color:var(--text);font-size:12px;margin:2px 0 0">
-        <input type="checkbox" id="volPillToggle" style="accent-color:var(--accent);cursor:pointer">
-        Show background pill
-      </label>
-    </div>
-
-    <!-- PATTERN -->
-    <div class="section">
-      <div class="section-title">Pattern</div>
-      <div class="field-group">
-        <label>Pattern type</label>
-        <select id="patternSel">
-          <optgroup label="Geometric">
-            <option value="grid_r">Grid of R letterforms</option>
-            <option value="halftone">Halftone dots</option>
-            <option value="lines">Diagonal lines</option>
-            <option value="crosshatch">Crosshatch</option>
-            <option value="triangles">Triangles</option>
-            <option value="waves">Wave bands</option>
-            <option value="hexagons">Hexagons</option>
-            <option value="circles">Concentric rings</option>
-            <option value="diamonds">Diamonds</option>
-            <option value="zigzag">Zigzag stripes</option>
-            <option value="grid_squares">Grid squares</option>
-            <option value="polka" selected>Polka dots</option>
-            <option value="chevrons">Chevrons</option>
-            <option value="checker">Checkerboard</option>
-            <option value="brick">Brick / running bond</option>
-            <option value="weave">Basket weave / plaid</option>
-            <option value="plaid">Tartan plaid (diagonal)</option>
-            <option value="square_rings">Concentric squares</option>
-            <option value="sunburst">Sunburst rays</option>
-            <option value="dot_gradient">Halftone gradient</option>
-            <option value="noisegrid">Data mosaic</option>
-          </optgroup>
-          <optgroup label="Shapes &amp; motifs">
-            <option value="stars">Stars</option>
-            <option value="plus">Plus / crosses</option>
-            <option value="arrows">Arrows</option>
-            <option value="hearts">Hearts</option>
-            <option value="drops">Teardrops / petals</option>
-            <option value="pills">Capsules / pills</option>
-            <option value="scales">Fish scales / fans</option>
-            <option value="moroccan">Moroccan trellis</option>
-            <option value="rings">Scattered rings</option>
-          </optgroup>
-          <optgroup label="Tilings &amp; ornaments">
-            <option value="herringbone">Herringbone parquet</option>
-            <option value="cubes">Isometric cubes</option>
-            <option value="asanoha">Hemp-leaf stars (asanoha)</option>
-            <option value="greek_key">Greek key / meander</option>
-            <option value="star8">Eight-point stars</option>
-            <option value="flower_of_life">Flower of life</option>
-            <option value="bauhaus">Bauhaus tiles</option>
-            <option value="memphis">Memphis confetti</option>
-            <option value="hex_truchet">Hex Truchet curves</option>
-          </optgroup>
-          <optgroup label="Op art &amp; optics">
-            <option value="moire">Moiré rings</option>
-            <option value="op_bulge">Op-art bulge</option>
-            <option value="wavy_lines">Wavy lines</option>
-            <option value="lissajous">Lissajous table</option>
-            <option value="spirograph">Spirograph rosettes</option>
-            <option value="phyllotaxis">Sunflower spiral (phyllotaxis)</option>
-            <option value="plasma">Plasma halftone</option>
-          </optgroup>
-          <optgroup label="Data &amp; tech">
-            <option value="circuit">Circuit board</option>
-            <option value="cellular">Cellular automaton</option>
-            <option value="binary">Binary stream</option>
-            <option value="databars">Bar chart skyline</option>
-          </optgroup>
-          <optgroup label="Organic &amp; generative">
-            <option value="spray">Confetti spray</option>
-            <option value="bubbles">Packed bubbles</option>
-            <option value="contour">Topographic contours</option>
-            <option value="flowfield">Flow field</option>
-            <option value="voronoi">Voronoi cells</option>
-            <option value="maze">Truchet maze</option>
-            <option value="truchet">Truchet arcs</option>
-            <option value="spiral_single">Logarithmic spiral</option>
-            <option value="low_poly">Low-poly facets</option>
-            <option value="ridgelines">Ridgelines</option>
-            <option value="stipple">Noise stipple</option>
-          </optgroup>
-          <optgroup label="Recursive / Fractal">
-            <option value="rec_sierpinski">Sierpiński triangles</option>
-            <option value="rec_cantor">Cantor dust</option>
-            <option value="rec_h_tree">H-tree branches</option>
-            <option value="rec_boxes">Nested boxes</option>
-            <option value="rec_spirals">Recursive spirals</option>
-            <option value="rec_tree">Fractal tree</option>
-            <option value="rec_greek">Greek cross fractal</option>
-            <option value="rec_fern">Barnsley fern cells</option>
-            <option value="rec_penrose">Penrose-like tiles</option>
-            <option value="rec_mondrian">Mondrian subdivisions</option>
-            <option value="rec_koch">Koch snowflakes</option>
-            <option value="rec_pythagoras">Pythagoras tree</option>
-            <option value="rec_circles">Recursive circles</option>
-            <option value="rec_dragon">Dragon curve</option>
-            <option value="rec_trisub">Triangle subdivision</option>
-            <option value="rec_radial">Radial branching</option>
-            <option value="rec_hilbert">Hilbert curve</option>
-            <option value="rec_carpet">Sierpiński carpet</option>
-            <option value="rec_quadtree">Quadtree circles</option>
-            <option value="rec_levy">Lévy C curve</option>
-            <option value="rec_gosper">Gosper flowsnake</option>
-            <option value="rec_arrowhead">Sierpiński arrowhead</option>
-            <option value="rec_quadkoch">Quadratic Koch island</option>
-            <option value="rec_peano">Peano curve</option>
-            <option value="rec_vicsek">Vicsek fractal</option>
-            <option value="rec_tsquare">T-square</option>
-            <option value="rec_apollonian">Apollonian gasket</option>
-            <option value="rec_nflake">N-flake (chaos game)</option>
-            <option value="rec_mandelbrot">Mandelbrot set</option>
-            <option value="rec_julia">Julia set</option>
-          </optgroup>
-          <optgroup label="Fractal lab · endless (↺ = new fractal)">
-            <option value="lab_ifs">Random IFS fractal</option>
-            <option value="lab_flame">Fractal flame</option>
-            <option value="lab_lsys">Random L-system</option>
-            <option value="lab_julia">Julia explorer</option>
-            <option value="lab_mandel">Mandelbrot explorer</option>
-            <option value="lab_custom">Custom L-system (your rules)</option>
-          </optgroup>
-        </select>
-      </div>
-      <div class="field-group">
-        <label>Density — <span id="densVal">5</span></label>
-        <div class="range-row">
-          <input type="range" id="density" min="1" max="10" value="5" step="1">
-        </div>
-      </div>
-      <div class="field-group">
-        <label>Randomness — <span id="chaosVal">4</span></label>
-        <div class="range-row">
-          <input type="range" id="chaos" min="0" max="10" value="4" step="1">
-        </div>
-      </div>
-      <button class="btn" id="regenBtn">↺ Regenerate</button>
-    </div>
-
-    <!-- FRACTAL LAB -->
-    <div class="section" id="fxPanel" style="display:none">
-      <div class="section-title">Fractal lab</div>
-      <p class="hint fx-info" id="fxInfo"></p>
-      <p class="hint">↺ Regenerate makes a new fractal. All settings below are part of share codes and saved versions.</p>
-      <div id="fxJuliaFields">
-        <div class="field-group">
-          <label>c (real) — <span id="fxJrVal">-0.800</span></label>
-          <input type="range" id="fxJr" min="-1.6" max="1.6" step="0.001" value="-0.8">
-        </div>
-        <div class="field-group">
-          <label>c (imaginary) — <span id="fxJiVal">0.156</span></label>
-          <input type="range" id="fxJi" min="-1.6" max="1.6" step="0.001" value="0.156">
-        </div>
-      </div>
-      <div id="fxLsysFields">
-        <div class="field-group">
-          <label>Start from a classic</label>
-          <select id="fxPreset"><option value="">Choose a preset…</option></select>
-        </div>
-        <div class="field-group">
-          <label>Axiom</label>
-          <input type="text" id="fxAxiom" value="F--F--F" spellcheck="false">
-        </div>
-        <div class="field-group">
-          <label>Rules (one per line)</label>
-          <textarea id="fxRules" rows="3" spellcheck="false">F=F+F--F+F</textarea>
-        </div>
-        <div class="two-col">
-          <div class="field-group">
-            <label>Angle (°)</label>
-            <input type="number" id="fxAngle" value="60" min="1" max="180" step="0.5">
-          </div>
-          <div class="field-group">
-            <label>Iterations</label>
-            <input type="number" id="fxIter" value="4" min="0" max="16">
-          </div>
-        </div>
-        <p class="hint">F G A B draw a line · f moves · + and − turn · | turns around · [ ] branch. Other letters are placeholders for rules.</p>
-      </div>
-      <button class="btn" type="button" id="fxEditBtn">✎ Edit this L-system</button>
-      <div class="field-group">
-        <label>Symmetry — <span id="fxSymVal">1</span>-fold</label>
-        <input type="range" id="fxSym" min="1" max="12" step="1" value="1">
-      </div>
-      <label class="fx-check"><input type="checkbox" id="fxMirror"> Mirror (kaleidoscope)</label>
-      <div class="field-group">
-        <label>Zoom — <span id="fxZoomVal">100</span>%</label>
-        <input type="range" id="fxZoom" min="25" max="400" step="1" value="100">
-      </div>
-      <div class="field-group">
-        <label>Rotation — <span id="fxRotVal">0</span>°</label>
-        <input type="range" id="fxRot" min="0" max="359" step="1" value="0">
-      </div>
-      <div class="two-col">
-        <div class="field-group">
-          <label>Shift X — <span id="fxOxVal">0</span></label>
-          <input type="range" id="fxOx" min="-50" max="50" step="1" value="0">
-        </div>
-        <div class="field-group">
-          <label>Shift Y — <span id="fxOyVal">0</span></label>
-          <input type="range" id="fxOy" min="-50" max="50" step="1" value="0">
-        </div>
-      </div>
-      <div class="field-group">
-        <label>Weight / contrast — <span id="fxWtVal">5</span></label>
-        <input type="range" id="fxWt" min="1" max="10" step="1" value="5">
-      </div>
-      <label class="fx-check"><input type="checkbox" id="fxFill"> Solid fill</label>
-      <button class="btn" type="button" id="fxResetBtn">Reset view</button>
-    </div>
-
-    <!-- COLORS -->
-    <div class="section">
-      <div class="section-title">Color</div>
-      <div class="field-group">
-        <label>Accent color — pattern &amp; logo</label>
-        <div class="color-pill accent-pill on" id="accentPill">
-          <label class="color-well" title="Open color picker">
-            <input type="color" id="colorPicker" value="#1da7d4">
-            <span class="color-well-swatch" id="accentWell" style="background:#1da7d4"></span>
-          </label>
-          <input type="text" class="hex-input" id="accentHex" value="#1da7d4" maxlength="7" spellcheck="false" aria-label="Accent color hex">
-          <button type="button" class="pill-mini-btn" id="accentCopyBtn" title="Copy hex code">Copy</button>
-          <button type="button" class="pill-mini-btn" id="accentEyeBtn" title="Pick color from screen" style="display:none">Pick</button>
-        </div>
-        <div class="color-row" style="margin-top:4px">
-          <div class="swatch on" style="background:#1da7d4" data-c="#1da7d4" title="Sky blue"></div>
-          <div class="swatch" style="background:#e63946" data-c="#e63946" title="Red"></div>
-          <div class="swatch" style="background:#f4a261" data-c="#f4a261" title="Amber"></div>
-          <div class="swatch" style="background:#2a9d8f" data-c="#2a9d8f" title="Teal"></div>
-          <div class="swatch" style="background:#8338ec" data-c="#8338ec" title="Purple"></div>
-          <div class="swatch" style="background:#e9c46a" data-c="#e9c46a" title="Gold"></div>
-          <div class="swatch" style="background:#06d6a0" data-c="#06d6a0" title="Mint"></div>
-          <div class="swatch" style="background:#ef476f" data-c="#ef476f" title="Pink"></div>
-          <div class="swatch" style="background:#023e8a" data-c="#023e8a" title="Navy"></div>
-          <div class="swatch" style="background:#606c38" data-c="#606c38" title="Olive"></div>
-          <div class="swatch" style="background:#ff6b35" data-c="#ff6b35" title="Orange"></div>
-          <div class="swatch" style="background:#b5179e" data-c="#b5179e" title="Magenta"></div>
-        </div>
-      </div>
-      <div class="field-group">
-        <label>Logo primary color <span style="font-size:10px;color:var(--muted)">(R + REPLICATION)</span></label>
-        <div class="color-row">
-          <div class="swatch on" data-lpc="auto" style="background:linear-gradient(135deg,#111 50%,#fff 50%)" title="Auto (black on light bg, white on dark bg)"></div>
-          <div class="swatch" data-lpc="black" style="background:#000" title="Black"></div>
-          <div class="swatch" data-lpc="white" style="background:#fff" title="White"></div>
-          <div class="swatch" data-lpc="accent" id="lpcAccentSwatch" style="background:#1da7d4" title="Same as accent (monochrome logo)"></div>
-          <div class="color-pill" id="lpcCustomPill">
-            <label class="color-well" title="Pick custom primary logo color">
-              <input type="color" id="logoPrimaryPicker" value="#000000">
-              <span class="color-well-swatch" id="lpcCustomWell" style="background:#000000"></span>
-            </label>
-            <input type="text" class="hex-input" id="lpcCustomHex" value="#000000" maxlength="7" spellcheck="false" aria-label="Custom primary logo color hex">
-          </div>
-        </div>
-      </div>
-      <div class="field-group">
-        <label>Logo highlight color <span style="font-size:10px;color:var(--muted)">(second R + RESEARCH)</span></label>
-        <div class="color-row">
-          <div class="swatch on" data-lc="accent" id="lcAccentSwatch" style="background:#1da7d4" title="Same as accent"></div>
-          <div class="swatch" data-lc="black" style="background:#000" title="Black"></div>
-          <div class="swatch" data-lc="white" style="background:#fff" title="White"></div>
-          <div class="color-pill" id="lcCustomPill">
-            <label class="color-well" title="Pick custom highlight logo color">
-              <input type="color" id="logoColorPicker" value="#1da7d4">
-              <span class="color-well-swatch" id="lcCustomWell" style="background:#1da7d4"></span>
-            </label>
-            <input type="text" class="hex-input" id="lcCustomHex" value="#1da7d4" maxlength="7" spellcheck="false" aria-label="Custom highlight logo color hex">
-          </div>
-        </div>
-      </div>
-      <div class="field-group">
-        <label>Background</label>
-        <div class="color-row">
-          <div class="swatch on" data-bg="white" style="background:#fff" title="White"></div>
-          <div class="swatch" data-bg="black" style="background:#111" title="Black"></div>
-          <div class="swatch" data-bg="color" id="bgColorSwatch" style="background:#1da7d4" title="Accent color"></div>
-          <div class="color-pill" id="bgCustomPill">
-            <label class="color-well" title="Pick custom background color">
-              <input type="color" id="bgCustom" value="#ffffff">
-              <span class="color-well-swatch" id="bgCustomWell" style="background:#ffffff"></span>
-            </label>
-            <input type="text" class="hex-input" id="bgCustomHex" value="#ffffff" maxlength="7" spellcheck="false" aria-label="Custom background hex">
-          </div>
-        </div>
-      </div>
-      <div class="field-group">
-        <label>Pattern opacity — <span id="opacVal">60</span>%</label>
-        <input type="range" id="opacity" min="5" max="100" value="60" step="1">
-      </div>
-    </div>
-
-    <!-- RESOLUTION -->
-    <div class="section">
-      <div class="section-title">Resolution</div>
-      <div class="field-group">
-        <label>Canvas orientation</label>
-        <div class="three-col">
-          <button class="res-btn" data-orient="portrait" style="text-align:center">▯<br>Portrait</button>
-          <button class="res-btn" data-orient="square" style="text-align:center">▪<br>Square</button>
-          <button class="res-btn on" data-orient="landscape" style="text-align:center">▭<br>Landscape</button>
-        </div>
-      </div>
-      <div class="field-group">
-        <label>OJS / Journal presets</label>
-        <div class="res-presets" id="resPresets">
-          <button class="res-btn on" data-w="1200" data-h="800">Landscape — 1200 × 800 px</button>
-          <button class="res-btn" data-w="1920" data-h="1080">Landscape HD — 1920 × 1080 px</button>
-          <button class="res-btn" data-w="2480" data-h="1748">A4 landscape — 2480 × 1748 px</button>
-          <button class="res-btn" data-w="1600" data-h="900">Landscape 16:9 — 1600 × 900 px</button>
-        </div>
-      </div>
-      <hr class="sep">
-      <div class="field-group">
-        <label>Custom resolution</label>
-        <div class="two-col">
-          <div>
-            <label>Width (px)</label>
-            <input type="number" id="resW" value="1200" min="100" max="8000">
-          </div>
-          <div>
-            <label>Height (px)</label>
-            <input type="number" id="resH" value="800" min="100" max="12000">
-          </div>
-        </div>
-        <button class="btn" id="applyRes" style="margin-top:4px">Apply custom size</button>
-      </div>
-    </div>
+    </details>
 
   </aside>
 
@@ -988,6 +990,78 @@
       <canvas id="cover"></canvas>
     </div>
   </main>
+
+  <!-- FRACTAL LAB DRAWER -->
+  <aside class="fx-drawer" id="fxPanel" style="display:none" aria-label="Fractal lab">
+    <div class="fx-head"><span>Fractal lab</span><button type="button" class="step-btn" id="fxCloseBtn" title="Hide fractal lab" aria-label="Hide fractal lab">×</button></div>
+    <p class="hint fx-info" id="fxInfo"></p>
+    <p class="hint">↺ Regenerate makes a new fractal. All settings below are part of share codes and saved versions.</p>
+    <div id="fxJuliaFields">
+      <div class="field-group">
+        <label>c (real) — <span id="fxJrVal">-0.800</span></label>
+        <input type="range" id="fxJr" min="-1.6" max="1.6" step="0.001" value="-0.8">
+      </div>
+      <div class="field-group">
+        <label>c (imaginary) — <span id="fxJiVal">0.156</span></label>
+        <input type="range" id="fxJi" min="-1.6" max="1.6" step="0.001" value="0.156">
+      </div>
+    </div>
+    <div id="fxLsysFields">
+      <div class="field-group">
+        <label>Start from a classic</label>
+        <select id="fxPreset"><option value="">Choose a preset…</option></select>
+      </div>
+      <div class="field-group">
+        <label>Axiom</label>
+        <input type="text" id="fxAxiom" value="F--F--F" spellcheck="false">
+      </div>
+      <div class="field-group">
+        <label>Rules (one per line)</label>
+        <textarea id="fxRules" rows="3" spellcheck="false">F=F+F--F+F</textarea>
+      </div>
+      <div class="two-col">
+        <div class="field-group">
+          <label>Angle (°)</label>
+          <input type="number" id="fxAngle" value="60" min="1" max="180" step="0.5">
+        </div>
+        <div class="field-group">
+          <label>Iterations</label>
+          <input type="number" id="fxIter" value="4" min="0" max="16">
+        </div>
+      </div>
+      <p class="hint">F G A B draw a line · f moves · + and − turn · | turns around · [ ] branch. Other letters are placeholders for rules.</p>
+    </div>
+    <button class="btn" type="button" id="fxEditBtn">✎ Edit this L-system</button>
+    <div class="field-group">
+      <label>Symmetry — <span id="fxSymVal">1</span>-fold</label>
+      <input type="range" id="fxSym" min="1" max="12" step="1" value="1">
+    </div>
+    <label class="fx-check"><input type="checkbox" id="fxMirror"> Mirror (kaleidoscope)</label>
+    <div class="field-group">
+      <label>Zoom — <span id="fxZoomVal">100</span>%</label>
+      <input type="range" id="fxZoom" min="25" max="400" step="1" value="100">
+    </div>
+    <div class="field-group">
+      <label>Rotation — <span id="fxRotVal">0</span>°</label>
+      <input type="range" id="fxRot" min="0" max="359" step="1" value="0">
+    </div>
+    <div class="two-col">
+      <div class="field-group">
+        <label>Shift X — <span id="fxOxVal">0</span></label>
+        <input type="range" id="fxOx" min="-50" max="50" step="1" value="0">
+      </div>
+      <div class="field-group">
+        <label>Shift Y — <span id="fxOyVal">0</span></label>
+        <input type="range" id="fxOy" min="-50" max="50" step="1" value="0">
+      </div>
+    </div>
+    <div class="field-group">
+      <label>Weight / contrast — <span id="fxWtVal">5</span></label>
+      <input type="range" id="fxWt" min="1" max="10" step="1" value="5">
+    </div>
+    <label class="fx-check"><input type="checkbox" id="fxFill"> Solid fill</label>
+    <button class="btn" type="button" id="fxResetBtn">Reset view</button>
+  </aside>
 </div>
 
 <dialog id="favorites" aria-labelledby="favoritesTitle">
@@ -1030,7 +1104,7 @@ let chaosVal = 4;
 let opacityVal = 60;
 let labelMode = 'volume';
 let volNum = 1;
-let volYear = new Date().getFullYear();
+let volYear = 2025; // Volume 1 | 2025, then +1 volume and +1 year per issue
 let customLabelText = '';
 let customLabelTouched = false;
 let volPos = 'below-logo';
@@ -3528,11 +3602,18 @@ function syncFxUI() {
   document.getElementById('fxIter').value = fx.it;
   updateFxPanel();
 }
+let fxDrawerHidden = false;
 function updateFxPanel() {
   const panel = document.getElementById('fxPanel');
   if (!panel) return;
   const lab = String(patternType).startsWith('lab_');
-  panel.style.display = lab ? '' : 'none';
+  const wasShown = panel.style.display !== 'none';
+  const show = lab && !fxDrawerHidden;
+  panel.style.display = show ? '' : 'none';
+  const openBtn = document.getElementById('fxOpenBtn');
+  openBtn.style.display = lab ? '' : 'none';
+  openBtn.textContent = show ? '◂ Hide fractal lab' : 'Open fractal lab ▸';
+  if (show !== wasShown) fitPreview();
   document.getElementById('fxJuliaFields').style.display = patternType === 'lab_julia' ? '' : 'none';
   document.getElementById('fxLsysFields').style.display = patternType === 'lab_custom' ? '' : 'none';
   document.getElementById('fxEditBtn').style.display = patternType === 'lab_lsys' ? '' : 'none';
@@ -3590,6 +3671,8 @@ function fxSetPattern(p) {
     syncFxUI();
     draw();
   });
+  document.getElementById('fxOpenBtn').addEventListener('click', () => { fxDrawerHidden = !fxDrawerHidden; updateFxPanel(); });
+  document.getElementById('fxCloseBtn').addEventListener('click', () => { fxDrawerHidden = true; updateFxPanel(); });
   document.getElementById('fxResetBtn').addEventListener('click', () => {
     Object.assign(fx, { sym: 1, mir: 0, zm: 100, rot: 0, ox: 0, oy: 0, wt: 5, fill: 0 });
     syncFxUI();
@@ -3879,7 +3962,7 @@ function draw() {
   ctx.lineWidth=Math.max(2,W*0.002);
   ctx.strokeRect(0,0,W,H);
   ctx.restore();
-  if (ctx.canvas === cv) syncEditorStar();
+  if (ctx.canvas === cv) { syncEditorStar(); syncWordChips(); }
 }
 
 // ── UI WIRING ─────────────────────────────────────────────────────────────
@@ -3951,6 +4034,56 @@ document.querySelectorAll('[data-labelmode]').forEach(btn=>{
   });
 });
 document.getElementById('volNum').addEventListener('input',e=>{ volNum=Math.max(1,+e.target.value||1); draw(); });
+function stepVolume(delta) {
+  // Our rhythm: one volume per year, so volume and year move together.
+  if (volNum + delta < 1) return;
+  volNum += delta;
+  volYear += delta;
+  document.getElementById('volNum').value = volNum;
+  document.getElementById('volYear').value = volYear;
+  draw();
+}
+document.getElementById('volUp').addEventListener('click', () => stepVolume(1));
+document.getElementById('volDown').addEventListener('click', () => stepVolume(-1));
+
+function stepPattern(delta) {
+  const sel = document.getElementById('patternSel');
+  const opts = Array.from(sel.options);
+  const i = opts.findIndex(o => o.value === sel.value);
+  sel.value = opts[(i + delta + opts.length) % opts.length].value;
+  sel.dispatchEvent(new Event('change'));
+}
+document.getElementById('patPrev').addEventListener('click', () => stepPattern(-1));
+document.getElementById('patNext').addEventListener('click', () => stepPattern(1));
+
+(function wireSections() {
+  const KEY = 'r2i2_open_sections_v1';
+  const secs = Array.from(document.querySelectorAll('details.sec'));
+  let saved = null;
+  try { saved = JSON.parse(localStorage.getItem(KEY) || 'null'); } catch (e) { saved = null; }
+  if (saved && typeof saved === 'object') secs.forEach(d => { if (d.dataset.sec in saved) d.open = !!saved[d.dataset.sec]; });
+  const persist = () => {
+    const st = {};
+    secs.forEach(d => { st[d.dataset.sec] = d.open; });
+    try { localStorage.setItem(KEY, JSON.stringify(st)); } catch (e) {}
+  };
+  secs.forEach(d => d.addEventListener('toggle', persist));
+  document.getElementById('secExpandAll').addEventListener('click', () => { secs.forEach(d => { d.open = true; }); persist(); });
+  document.getElementById('secCollapseAll').addEventListener('click', () => { secs.forEach(d => { d.open = false; }); persist(); });
+})();
+
+function syncWordChips() {
+  const bg = getBg();
+  const set = (id, color, back) => {
+    const el = document.getElementById(id);
+    if (!el) return;
+    el.style.color = color;
+    el.style.background = back;
+  };
+  set('wordReplication', getLogoPrimaryColor(), bg);
+  set('wordResearch', getLogoColor(), bg);
+  set('wordBackground', isDarkHex(bg) ? '#ffffff' : '#111111', bg);
+}
 document.getElementById('volYear').addEventListener('input',e=>{ volYear=+e.target.value||new Date().getFullYear(); draw(); });
 document.getElementById('customLabel').addEventListener('input',e=>{ customLabelTouched=true; customLabelText=e.target.value; draw(); });
 document.getElementById('volPos').addEventListener('change',e=>{ volPos=e.target.value; draw(); });

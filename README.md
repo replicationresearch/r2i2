@@ -8,16 +8,19 @@ A browser-based tool for generating annual cover images for *Replication Researc
 
 1. Open `index.html` in your browser (Chrome or Firefox recommended).
 2. The journal logo loads automatically in the center.
-3. Set **Volume number** and **Year** in the sidebar.
-4. Pick a **pattern** and **accent color** for this year's issue.
-5. Click **↺ Regenerate** until you like the arrangement.
-6. Choose an export resolution and click **⬇ Export PNG**.
+3. Under **Issue**, press **+** to move to the next issue: volume and year step together (Volume 1 | 2025 → Volume 2 | 2026 → Volume 3 | 2027). Both numbers stay editable.
+4. Under **Colors**, pick the **REPLICATION**, **RESEARCH** and **Background** colors. The pattern always uses the RESEARCH color.
+5. Under **Pattern**, pick a pattern (‹ and › step through all of them).
+6. Click **↺ Regenerate** until you like the arrangement.
+7. Choose an export resolution and click **⬇ Export PNG**.
 
 To explore designs, open **Surprise me** above the preview. The 4×4 grid shows 16 different patterns with random colours and settings, keeping your image, issue label and dimensions. An accent-coloured background switches to white so the pattern stays visible. Choose **Shuffle all** for another set. Double-click a cover, tap it or focus it and press Enter to edit it. **Close** or Escape leaves your design unchanged.
 
 ---
 
 ## Sidebar reference
+
+The sidebar is split into collapsible sections, in this order: **Issue**, **Colors**, **Pattern**, **Issue label style**, **Size & resolution** and **Center image**. The first three are open by default; the browser remembers which sections you open or close, and **Expand all** / **Collapse all** sit at the top. Fractal lab patterns open their own **Fractal lab** panel on the right of the preview (hide it with ×, reopen it from the Pattern section).
 
 ### Center image
 
@@ -139,9 +142,12 @@ When a lab pattern is selected, the **Fractal lab** panel adds symmetry (1–12-
 
 | Control | What it does |
 |---|---|
-| **Accent color** | The main color used in the pattern and optionally the background and label. Pick from swatches or use the color picker for any hex value. |
-| **Background** | White, black, the current accent color, or a fully custom color |
-| **Pattern opacity** | How visible the pattern is — lower values let the background breathe through |
+| **REPLICATION color** | First R and the word REPLICATION. Auto switches between black and white for contrast. |
+| **RESEARCH color** | Second R, the word RESEARCH and the pattern. Pick from swatches or enter any hex value. |
+| **Background color** | White, black, the RESEARCH color, or a fully custom color |
+| **More color options** | Give RESEARCH in the logo a different color from the pattern, and set the issue label color |
+
+**Pattern opacity** now sits in the Pattern section.
 
 **Tip:** Each year's cover should use a different accent color. The pattern and color together are what make issues visually distinct on a shelf or in a TOC.
 
