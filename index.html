@@ -359,6 +359,8 @@
     padding-bottom: 8px; border-bottom: 1px solid var(--border);
   }
   .fx-head .step-btn { height: 28px; min-width: 28px; font-size: 16px; }
+  canvas.pannable { cursor: grab; touch-action: none; }
+  canvas.pannable.dragging { cursor: grabbing; }
   @media (max-width: 720px) {
     .fx-drawer { width: 100%; height: auto; overflow-y: visible; border-left: none; border-top: 1px solid var(--border); }
   }
@@ -1007,7 +1009,7 @@
   <aside class="fx-drawer" id="fxPanel" style="display:none" aria-label="Fractal lab">
     <div class="fx-head"><span>Fractal lab</span><button type="button" class="step-btn" id="fxCloseBtn" title="Hide fractal lab" aria-label="Hide fractal lab">×</button></div>
     <p class="hint fx-info" id="fxInfo"></p>
-    <p class="hint">↺ Regenerate makes a new fractal. All settings below are part of share codes and saved versions.</p>
+    <p class="hint">Drag the preview to move the fractal, scroll or pinch to zoom, double-click to reset. ↺ Regenerate makes a new fractal. All settings are part of share codes and saved versions.</p>
     <div id="fxJuliaFields">
       <div class="field-group">
         <label>c (real) — <span id="fxJrVal">-0.800</span></label>
@@ -1051,7 +1053,7 @@
     <label class="fx-check"><input type="checkbox" id="fxMirror"> Mirror (kaleidoscope)</label>
     <div class="field-group">
       <label>Zoom — <span id="fxZoomVal">100</span>%</label>
-      <input type="range" id="fxZoom" min="25" max="400" step="1" value="100">
+      <input type="range" id="fxZoom" min="0" max="1000" step="1" value="250">
     </div>
     <div class="field-group">
       <label>Rotation — <span id="fxRotVal">0</span>°</label>
@@ -1060,11 +1062,11 @@
     <div class="two-col">
       <div class="field-group">
         <label>Shift X — <span id="fxOxVal">0</span></label>
-        <input type="range" id="fxOx" min="-50" max="50" step="1" value="0">
+        <input type="range" id="fxOx" min="-200" max="200" step="0.1" value="0">
       </div>
       <div class="field-group">
         <label>Shift Y — <span id="fxOyVal">0</span></label>
-        <input type="range" id="fxOy" min="-50" max="50" step="1" value="0">
+        <input type="range" id="fxOy" min="-200" max="200" step="0.1" value="0">
       </div>
     </div>
     <div class="field-group">
@@ -3565,12 +3567,15 @@ const FX_PRESETS = {
   penta: ['Pentaplexity', 'F++F++F++F++F', 'F=F++F++F|F-F++F', 36, 4],
   sqsier: ['Square Sierpiński', 'F+XF+F+XF', 'X=XF-F+F-XF+F+XF-F+F-X', 90, 4]
 };
-const FX_CTRL = [ // [state key, input id, label id, formatter]
+const fxZoomToSlider = zm => Math.round(250 * Math.log10(zm / 10));
+const fxSliderToZoom = v => Math.round(10 * Math.pow(10, v / 250) * 100) / 100;
+const fxFmtShift = v => (Math.abs(v) >= 100 ? Math.round(v) : (+v).toFixed(1));
+const FX_CTRL = [ // [state key, input id, label id, formatter, to slider, from slider]
   ['sym', 'fxSym', 'fxSymVal', v => v],
-  ['zm', 'fxZoom', 'fxZoomVal', v => v],
+  ['zm', 'fxZoom', 'fxZoomVal', v => (v >= 1000 ? Math.round(v).toLocaleString('en') : Math.round(v)), fxZoomToSlider, fxSliderToZoom],
   ['rot', 'fxRot', 'fxRotVal', v => v],
-  ['ox', 'fxOx', 'fxOxVal', v => v],
-  ['oy', 'fxOy', 'fxOyVal', v => v],
+  ['ox', 'fxOx', 'fxOxVal', fxFmtShift],
+  ['oy', 'fxOy', 'fxOyVal', fxFmtShift],
   ['wt', 'fxWt', 'fxWtVal', v => v],
   ['jr', 'fxJr', 'fxJrVal', v => (+v).toFixed(3)],
   ['ji', 'fxJi', 'fxJiVal', v => (+v).toFixed(3)]
@@ -3580,8 +3585,8 @@ function fxSanitize(src) {
   const d = FX_DEFAULTS, s = src || {};
   return {
     sym: Math.round(fxNum(s.sym, 1, 12, d.sym)), mir: s.mir ? 1 : 0,
-    zm: Math.round(fxNum(s.zm, 25, 400, d.zm)), rot: Math.round(fxNum(s.rot, 0, 359, d.rot)),
-    ox: Math.round(fxNum(s.ox, -50, 50, d.ox)), oy: Math.round(fxNum(s.oy, -50, 50, d.oy)),
+    zm: Math.round(fxNum(s.zm, 10, 100000, d.zm) * 100) / 100, rot: Math.round(fxNum(s.rot, 0, 359, d.rot)),
+    ox: Math.round(fxNum(s.ox, -1e5, 1e5, d.ox) * 1e6) / 1e6, oy: Math.round(fxNum(s.oy, -1e5, 1e5, d.oy) * 1e6) / 1e6,
     wt: Math.round(fxNum(s.wt, 1, 10, d.wt)), fill: s.fill ? 1 : 0,
     jr: fxNum(s.jr, -1.6, 1.6, d.jr), ji: fxNum(s.ji, -1.6, 1.6, d.ji),
     ax: typeof s.ax === 'string' ? s.ax.slice(0, 200) : d.ax,
@@ -3600,10 +3605,10 @@ function applyFxState(src) {
   syncFxUI();
 }
 function syncFxUI() {
-  FX_CTRL.forEach(([k, id, lid, fmt]) => {
+  FX_CTRL.forEach(([k, id, lid, fmt, toSlider]) => {
     const el = document.getElementById(id);
     if (!el) return;
-    el.value = fx[k];
+    el.value = toSlider ? toSlider(fx[k]) : fx[k];
     document.getElementById(lid).textContent = fmt(fx[k]);
   });
   document.getElementById('fxMirror').checked = !!fx.mir;
@@ -3622,6 +3627,7 @@ function updateFxPanel() {
   const wasShown = panel.style.display !== 'none';
   const show = lab && !fxDrawerHidden;
   panel.style.display = show ? '' : 'none';
+  cv.classList.toggle('pannable', lab);
   const openBtn = document.getElementById('fxOpenBtn');
   openBtn.style.display = lab ? '' : 'none';
   openBtn.textContent = show ? '◂ Hide fractal lab' : 'Open fractal lab ▸';
@@ -3643,9 +3649,9 @@ function fxSetPattern(p) {
   updateFxPanel();
 }
 (function wireFractalLab() {
-  FX_CTRL.forEach(([k, id, lid, fmt]) => {
+  FX_CTRL.forEach(([k, id, lid, fmt, toSlider, fromSlider]) => {
     document.getElementById(id).addEventListener('input', e => {
-      fx[k] = +e.target.value;
+      fx[k] = fromSlider ? fromSlider(+e.target.value) : +e.target.value;
       document.getElementById(lid).textContent = fmt(fx[k]);
       fxLiveDraw();
     });
@@ -3699,6 +3705,97 @@ function fxSetPattern(p) {
     draw();
   }, 0));
   updateFxPanel();
+})();
+
+// Drag to move, wheel / pinch to zoom the Fractal lab background directly on the
+// preview. Both update the same Zoom / Shift X / Shift Y settings as the sliders.
+(function wireCanvasPanZoom() {
+  const isLab = () => String(patternType).startsWith('lab_');
+  const isEscape = () => patternType === 'lab_julia' || patternType === 'lab_mandel';
+  const toCanvas = e => {
+    const r = cv.getBoundingClientRect();
+    return { x: (e.clientX - r.left) * W / r.width, y: (e.clientY - r.top) * H / r.height };
+  };
+  const rotVec = (x, y) => { // screen vector -> unrotated fractal frame
+    const a = -fx.rot * Math.PI / 180;
+    return [x * Math.cos(a) - y * Math.sin(a), x * Math.sin(a) + y * Math.cos(a)];
+  };
+  function panBy(dx, dy) {
+    if (isEscape()) {
+      // Julia / Mandelbrot shifts move the complex plane (see fxRenderEscape).
+      const unit = Math.min(W, H) / 2, z = fx.zm / 100;
+      const [rx, ry] = rotVec(dx, dy);
+      fx.ox -= rx / (4 * unit * z) * 100;
+      fx.oy -= ry / (4 * unit * z) * 100;
+    } else {
+      fx.ox += dx / W * 100;
+      fx.oy += dy / H * 100;
+    }
+  }
+  function zoomAt(px, py, f) {
+    const old = fx.zm, nz = Math.max(10, Math.min(100000, old * f));
+    if (nz === old) return;
+    if (isEscape()) {
+      const unit = Math.min(W, H) / 2;
+      const [vx, vy] = rotVec(px - W / 2, py - H / 2);
+      const d = (100 / old - 100 / nz) / (4 * unit);
+      fx.ox += vx * d * 100;
+      fx.oy += vy * d * 100;
+    } else {
+      const k = nz / old;
+      const cx = W / 2 + fx.ox / 100 * W, cy = H / 2 + fx.oy / 100 * H;
+      fx.ox = (px - (px - cx) * k - W / 2) / W * 100;
+      fx.oy = (py - (py - cy) * k - H / 2) / H * 100;
+    }
+    fx.zm = nz;
+  }
+  const commit = () => {
+    fx.zm = Math.round(fx.zm * 100) / 100;
+    fx.ox = Math.round(fx.ox * 1e6) / 1e6;
+    fx.oy = Math.round(fx.oy * 1e6) / 1e6;
+    syncFxUI();
+    fxLiveDraw();
+  };
+  const pts = new Map();
+  cv.addEventListener('pointerdown', e => {
+    if (!isLab() || e.button > 0) return;
+    e.preventDefault();
+    cv.setPointerCapture(e.pointerId);
+    pts.set(e.pointerId, toCanvas(e));
+    cv.classList.add('dragging');
+  });
+  cv.addEventListener('pointermove', e => {
+    if (!pts.has(e.pointerId)) return;
+    const p = toCanvas(e), prev = pts.get(e.pointerId);
+    if (pts.size === 1) panBy(p.x - prev.x, p.y - prev.y);
+    else {
+      const other = [...pts.entries()].find(([id]) => id !== e.pointerId)[1];
+      const d0 = Math.hypot(prev.x - other.x, prev.y - other.y), d1 = Math.hypot(p.x - other.x, p.y - other.y);
+      if (d0 > 0) zoomAt((p.x + other.x) / 2, (p.y + other.y) / 2, d1 / d0);
+      panBy((p.x - prev.x) / 2, (p.y - prev.y) / 2);
+    }
+    pts.set(e.pointerId, p);
+    commit();
+  });
+  const release = e => {
+    pts.delete(e.pointerId);
+    if (!pts.size) cv.classList.remove('dragging');
+  };
+  cv.addEventListener('pointerup', release);
+  cv.addEventListener('pointercancel', release);
+  cv.addEventListener('wheel', e => {
+    if (!isLab()) return;
+    e.preventDefault();
+    const p = toCanvas(e);
+    const dy = e.deltaY * (e.deltaMode === 1 ? 33 : e.deltaMode === 2 ? 400 : 1);
+    zoomAt(p.x, p.y, Math.exp(-dy * 0.0015));
+    commit();
+  }, { passive: false });
+  cv.addEventListener('dblclick', () => {
+    if (!isLab()) return;
+    Object.assign(fx, { zm: 100, ox: 0, oy: 0 });
+    commit();
+  });
 })();
 
 const PATTERNS = {

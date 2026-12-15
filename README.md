@@ -132,7 +132,7 @@ The **Fractal lab** patterns generate a new fractal for every seed, so **↺ Reg
 | Mandelbrot explorer | Zooms into interesting regions of the Mandelbrot set |
 | Custom L-system | Your own axiom, rules, angle and iterations, plus twelve classic presets (Koch, dragon, Hilbert, Gosper, plant, …) |
 
-When a lab pattern is selected, the **Fractal lab** panel adds symmetry (1–12-fold), a mirror/kaleidoscope switch, zoom, rotation, shift, weight/contrast and solid fill. **✎ Edit this L-system** copies a random L-system's rules into the custom editor. All lab settings are part of share codes, share links and saved versions, so any fractal can be shared exactly. **Export PNG** renders pixel-based fractals at full resolution.
+When a lab pattern is selected, the **Fractal lab** panel adds symmetry (1–12-fold), a mirror/kaleidoscope switch, zoom, rotation, shift, weight/contrast and solid fill. You can also move the background directly on the preview: **drag** to move it, **scroll or pinch** to zoom in on the point under the cursor (10 % to 100 000 %), and **double-click** to reset the view. Dragging and zooming update the Zoom / Shift sliders. **✎ Edit this L-system** copies a random L-system's rules into the custom editor. All lab settings are part of share codes, share links and saved versions, so any fractal can be shared exactly. **Export PNG** renders pixel-based fractals at full resolution.
 
 **Density** controls how many elements fill the page (sparse → dense).  
 **Randomness** controls how much variation there is in size, position, and rotation (uniform → wild).  
