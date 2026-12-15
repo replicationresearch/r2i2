@@ -462,6 +462,55 @@
   }
   .cover-option button:is(:hover, :focus-visible) { outline: 2px solid var(--accent); outline-offset: 1px; }
   #galleryGrid canvas { width: 100%; height: auto; }
+  /* Dealing animation for Surprise me / Shuffle all */
+  .deal-slot { perspective: 900px; aspect-ratio: var(--ratio); animation: deal-in 0.46s cubic-bezier(.2,.9,.25,1.15) both; animation-delay: calc(var(--wave) * 45ms); }
+  .deal-card { position: relative; width: 100%; height: 100%; transform-style: preserve-3d; transition: transform 0.7s cubic-bezier(.3,1.4,.45,1); }
+  .deal-card.flipped { transform: rotateY(180deg); }
+  .deal-face { position: absolute; inset: 0; backface-visibility: hidden; -webkit-backface-visibility: hidden; border-radius: 4px; overflow: hidden; }
+  .deal-front { transform: rotateY(180deg); }
+  .deal-back {
+    display: grid; place-items: center;
+    background:
+      linear-gradient(115deg, transparent 30%, rgba(255,255,255,.45) 50%, transparent 70%) -150% 0 / 250% 100% no-repeat,
+      repeating-linear-gradient(45deg, rgba(255,255,255,.12) 0 6px, transparent 6px 14px),
+      var(--card, #1da7d4);
+    box-shadow: inset 0 0 0 3px rgba(255,255,255,.55), 0 6px 16px rgba(0,0,0,.25);
+    animation: card-shimmer 1.3s ease-in-out infinite;
+  }
+  .deal-back span { font: 900 clamp(22px, 4vw, 46px)/1 'Barlow Condensed', 'Barlow', Arial, sans-serif; color: #fff; letter-spacing: .02em; text-shadow: 0 2px 8px rgba(0,0,0,.25); }
+  .deal-out { animation: deal-out 0.3s cubic-bezier(.5,0,.75,0) both; animation-delay: calc(var(--wave) * 35ms); pointer-events: none; }
+  @keyframes deal-in {
+    from { opacity: 0; transform: translateY(-46px) rotate(-10deg) scale(.55); }
+    to { opacity: 1; transform: none; }
+  }
+  @keyframes deal-out {
+    to { opacity: 0; transform: translateY(26px) rotateY(80deg) scale(.7); }
+  }
+  @keyframes card-shimmer {
+    from { background-position: -150% 0, 0 0, 0 0; }
+    to { background-position: 250% 0, 0 0, 0 0; }
+  }
+  #shuffleGallery { display: inline-flex; align-items: center; gap: 7px; position: relative; }
+  .shuffle-ico { transition: transform .2s; }
+  #shuffleGallery:hover .shuffle-ico { transform: rotate(-12deg) scale(1.1); }
+  #shuffleGallery.shuffling .shuffle-ico { animation: shuffle-spin 0.75s cubic-bezier(.5,-0.4,.4,1.4) infinite; }
+  #shuffleGallery.shuffling::after {
+    content: ''; position: absolute; inset: -3px; border-radius: inherit;
+    border: 2px solid var(--accent); animation: shuffle-ring 0.9s ease-out infinite; pointer-events: none;
+  }
+  @keyframes shuffle-spin {
+    0% { transform: rotate(0) scaleX(1); }
+    50% { transform: rotate(180deg) scaleX(-1); }
+    100% { transform: rotate(360deg) scaleX(1); }
+  }
+  @keyframes shuffle-ring {
+    from { opacity: .9; transform: scale(1); }
+    to { opacity: 0; transform: scale(1.18, 1.5); }
+  }
+  @media (prefers-reduced-motion: reduce) {
+    .deal-slot, .deal-out, .deal-back, #shuffleGallery.shuffling .shuffle-ico, #shuffleGallery.shuffling::after { animation: none; }
+    .deal-card { transition: none; }
+  }
   .pos-grid {
     display: grid;
     grid-template-columns: repeat(3, 1fr);
@@ -1076,7 +1125,7 @@
 <dialog id="gallery" aria-labelledby="galleryTitle" aria-describedby="galleryHint">
   <div class="gallery-actions">
     <h2 id="galleryTitle">Surprise me</h2>
-    <button class="btn btn-primary" id="shuffleGallery" autofocus>Shuffle all</button>
+    <button class="btn btn-primary" id="shuffleGallery" autofocus><svg class="shuffle-ico" viewBox="0 0 24 24" width="15" height="15" aria-hidden="true"><path d="M16 3h5v5M4 20 21 3M21 16v5h-5M15 15l6 6M4 4l5 5" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round"/></svg>Shuffle all</button>
     <button class="btn" id="viewGalleryBtn" aria-haspopup="dialog">My gallery (0)</button>
     <button class="btn" id="closeGallery">Close</button>
   </div>
@@ -4614,72 +4663,145 @@ function applyState(st) {
 const gallery = document.getElementById('gallery');
 const galleryGrid = document.getElementById('galleryGrid');
 
-function renderGallery() {
-  const original = getState();
-  const editorCtx = ctx;
+// Gallery covers are dealt face down, then flip over one by one in a diagonal
+// wave as soon as each thumbnail is drawn. Drawing yields between covers so the
+// dialog stays responsive; a new shuffle or closing the dialog cancels the run.
+let galleryRun = 0;
+let galleryBusy = false;
+const reducedMotion = () => window.matchMedia('(prefers-reduced-motion: reduce)').matches;
+const shuffleBtn = document.getElementById('shuffleGallery');
+
+function pickGalleryStyles(original) {
   const patterns = Array.from(document.getElementById('patternSel').options);
   const colors = Array.from(document.querySelectorAll('.swatch[data-c]'));
   const randomIndex = length => Math.floor(Math.random() * length);
-  const scale = Math.min(1, 540 / Math.max(W, H));
-  gallery.style.setProperty('--ratio', W / H);
-  galleryGrid.replaceChildren();
-
-  function useStyle(style) {
-    ({p: patternType, s: seed, ac: accentColor, d: densityVal,
-      ch: chaosVal, op: opacityVal, bg: bgMode} = style);
+  const picks = [];
+  for (let i = 0; i < 16; i++) {
+    const [pattern] = patterns.splice(randomIndex(patterns.length), 1);
+    const color = colors[randomIndex(colors.length)];
+    picks.push({ pattern, color, style: {
+      p: pattern.value, s: randomIndex(99999), ac: color.dataset.c,
+      d: 2 + randomIndex(6), ch: randomIndex(11), op: 35 + randomIndex(56),
+      // An accent-colored background would hide the pattern.
+      bg: original.bg === 'color' ? 'white' : original.bg
+    } });
   }
+  return picks;
+}
 
+function useGalleryStyle(style) {
+  ({p: patternType, s: seed, ac: accentColor, d: densityVal,
+    ch: chaosVal, op: opacityVal, bg: bgMode} = style);
+}
+
+function buildGalleryTile({ pattern, color, style }, original, scale) {
+  const editorCtx = ctx;
   try {
-    for (let i = 0; i < 16; i++) {
-      const [pattern] = patterns.splice(randomIndex(patterns.length), 1);
-      const color = colors[randomIndex(colors.length)];
-      const style = {
-        p: pattern.value, s: randomIndex(99999), ac: color.dataset.c,
-        d: 2 + randomIndex(6), ch: randomIndex(11), op: 35 + randomIndex(56),
-        // An accent-colored background would hide the pattern.
-        bg: original.bg === 'color' ? 'white' : original.bg
-      };
-      const tile = document.createElement('button');
-      tile.setAttribute('aria-label', 'Edit ' + pattern.text + ', ' + color.title);
-      const preview = document.createElement('canvas');
-      preview.width = Math.round(W * scale);
-      preview.height = Math.round(H * scale);
-      ctx = preview.getContext('2d');
-      ctx.scale(preview.width / W, preview.height / H);
-      useStyle(style);
-      draw();
+    const tile = document.createElement('button');
+    tile.setAttribute('aria-label', 'Edit ' + pattern.text + ', ' + color.title);
+    const preview = document.createElement('canvas');
+    preview.width = Math.round(W * scale);
+    preview.height = Math.round(H * scale);
+    ctx = preview.getContext('2d');
+    ctx.scale(preview.width / W, preview.height / H);
+    useGalleryStyle(style);
+    draw();
 
-      function editCover() {
-        gallery.close();
-        applyPattern(style);
-        bgMode = style.bg;
-        bgColorCtrl.syncUI(bgMode, bgCustomColor);
-        setAccentColor(style.ac);
-      }
-      tile.addEventListener('dblclick', editCover);
-      tile.addEventListener('click', event => {
-        if (event.detail === 0 || event.pointerType === 'touch') editCover();
-      });
-      tile.append(preview);
-      const state = getState();
-      const logo = uploadedImage;
-      const label = [getIssueLabelText(), pattern.text, color.title].filter(Boolean).join(' · ');
-      galleryGrid.append(coverOption(tile, favoriteKey(state, logo), label,
-        () => toggleFavorite(state, logo, preview, label)));
+    function editCover() {
+      gallery.close();
+      applyPattern(style);
+      bgMode = style.bg;
+      bgColorCtrl.syncUI(bgMode, bgCustomColor);
+      setAccentColor(style.ac);
     }
+    tile.addEventListener('dblclick', editCover);
+    tile.addEventListener('click', event => {
+      if (event.detail === 0 || event.pointerType === 'touch') editCover();
+    });
+    tile.append(preview);
+    const state = getState();
+    const logo = uploadedImage;
+    const label = [getIssueLabelText(), pattern.text, color.title].filter(Boolean).join(' · ');
+    return coverOption(tile, favoriteKey(state, logo), label,
+      () => toggleFavorite(state, logo, preview, label));
   } finally {
     ctx = editorCtx;
-    useStyle(original);
+    useGalleryStyle(original);
   }
 }
 
+function renderGallery() {
+  const run = ++galleryRun;
+  const original = getState();
+  const scale = Math.min(1, 540 / Math.max(W, H));
+  const picks = pickGalleryStyles(original);
+  const animate = !reducedMotion();
+  gallery.style.setProperty('--ratio', W / H);
+  gallery.style.setProperty('--card', accentColor);
+  galleryGrid.replaceChildren();
+
+  const slots = picks.map((_, i) => {
+    const slot = document.createElement('div');
+    slot.className = 'deal-slot';
+    slot.style.setProperty('--wave', (i % 4) + Math.floor(i / 4));
+    slot.innerHTML = '<div class="deal-card"><div class="deal-face deal-back"><span>R2</span></div><div class="deal-face deal-front"></div></div>';
+    galleryGrid.append(slot);
+    return slot;
+  });
+
+  const started = performance.now();
+  let k = 0;
+  galleryBusy = true;
+  const reveal = (slot, option) => {
+    if (!animate) { slot.replaceWith(option); return; }
+    slot.querySelector('.deal-front').append(option);
+    const card = slot.querySelector('.deal-card');
+    // Flip in a diagonal wave, but never before the cards have been dealt.
+    const due = started + 380 + (+slot.style.getPropertyValue('--wave')) * 85;
+    setTimeout(() => {
+      if (run !== galleryRun) return;
+      card.classList.add('flipped');
+      setTimeout(() => { if (run === galleryRun && slot.isConnected) slot.replaceWith(option); }, 720);
+    }, Math.max(0, due - performance.now()));
+  };
+  const step = () => {
+    if (run !== galleryRun || !gallery.open) { galleryBusy = false; return; }
+    const t0 = performance.now();
+    while (k < picks.length && performance.now() - t0 < 14) {
+      reveal(slots[k], buildGalleryTile(picks[k], original, scale));
+      k++;
+    }
+    if (k < picks.length) setTimeout(step, 0);
+    else {
+      galleryBusy = false;
+      setTimeout(() => shuffleBtn.classList.remove('shuffling'), animate ? 900 : 0);
+    }
+  };
+  setTimeout(step, animate ? 60 : 0);
+}
+
+function shuffleGallery() {
+  if (!gallery.open) return;
+  shuffleBtn.classList.remove('shuffling');
+  void shuffleBtn.offsetWidth; // restart the button animation
+  shuffleBtn.classList.add('shuffling');
+  const current = Array.from(galleryGrid.children);
+  if (reducedMotion() || !current.length) { renderGallery(); return; }
+  galleryRun++; // cancel any covers still being dealt
+  current.forEach((el, i) => {
+    el.style.setProperty('--wave', (i % 4) + Math.floor(i / 4));
+    el.classList.add('deal-out');
+  });
+  setTimeout(renderGallery, 300 + 6 * 35);
+}
+
 document.getElementById('galleryBtn').addEventListener('click', () => {
-  renderGallery();
   gallery.showModal();
+  renderGallery();
 });
-document.getElementById('shuffleGallery').addEventListener('click', renderGallery);
+shuffleBtn.addEventListener('click', shuffleGallery);
 document.getElementById('closeGallery').addEventListener('click', () => gallery.close());
-gallery.addEventListener('close', () => galleryGrid.replaceChildren());
+gallery.addEventListener('close', () => { galleryRun++; galleryGrid.replaceChildren(); shuffleBtn.classList.remove('shuffling'); });
 
 // Header popovers (Save/Load & Share)
 const headerMenus = [
