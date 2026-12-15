@@ -306,6 +306,16 @@
   .two-col { display: grid; grid-template-columns: 1fr 1fr; gap: 6px; }
   .three-col { display: grid; grid-template-columns: 1fr 1fr 1fr; gap: 6px; }
   .field-group { display: flex; flex-direction: column; gap: 4px; }
+  #fxPanel { gap: 10px; }
+  #fxJuliaFields, #fxLsysFields { display: flex; flex-direction: column; gap: 10px; }
+  .fx-info { font-family: ui-monospace, Menlo, Consolas, monospace; word-break: break-word; }
+  .fx-check { display: flex; align-items: center; gap: 6px; cursor: pointer; color: var(--text); font-size: 12px; margin: 0; }
+  .fx-check input { accent-color: var(--accent); cursor: pointer; }
+  #fxRules {
+    width: 100%; padding: 7px 9px; font: 12px/1.4 ui-monospace, Menlo, Consolas, monospace;
+    border: 1px solid var(--border); border-radius: var(--radius); background: #fafafa;
+    color: var(--text); resize: vertical; box-sizing: border-box;
+  }
   /* upload zone */
   .upload-zone {
     border: 2px dashed var(--border);
@@ -737,6 +747,25 @@
             <option value="rec_hilbert">Hilbert curve</option>
             <option value="rec_carpet">Sierpiński carpet</option>
             <option value="rec_quadtree">Quadtree circles</option>
+            <option value="rec_levy">Lévy C curve</option>
+            <option value="rec_gosper">Gosper flowsnake</option>
+            <option value="rec_arrowhead">Sierpiński arrowhead</option>
+            <option value="rec_quadkoch">Quadratic Koch island</option>
+            <option value="rec_peano">Peano curve</option>
+            <option value="rec_vicsek">Vicsek fractal</option>
+            <option value="rec_tsquare">T-square</option>
+            <option value="rec_apollonian">Apollonian gasket</option>
+            <option value="rec_nflake">N-flake (chaos game)</option>
+            <option value="rec_mandelbrot">Mandelbrot set</option>
+            <option value="rec_julia">Julia set</option>
+          </optgroup>
+          <optgroup label="Fractal lab · endless (↺ = new fractal)">
+            <option value="lab_ifs">Random IFS fractal</option>
+            <option value="lab_flame">Fractal flame</option>
+            <option value="lab_lsys">Random L-system</option>
+            <option value="lab_julia">Julia explorer</option>
+            <option value="lab_mandel">Mandelbrot explorer</option>
+            <option value="lab_custom">Custom L-system (your rules)</option>
           </optgroup>
         </select>
       </div>
@@ -753,6 +782,78 @@
         </div>
       </div>
       <button class="btn" id="regenBtn">↺ Regenerate</button>
+    </div>
+
+    <!-- FRACTAL LAB -->
+    <div class="section" id="fxPanel" style="display:none">
+      <div class="section-title">Fractal lab</div>
+      <p class="hint fx-info" id="fxInfo"></p>
+      <p class="hint">↺ Regenerate makes a new fractal. All settings below are part of share codes and saved versions.</p>
+      <div id="fxJuliaFields">
+        <div class="field-group">
+          <label>c (real) — <span id="fxJrVal">-0.800</span></label>
+          <input type="range" id="fxJr" min="-1.6" max="1.6" step="0.001" value="-0.8">
+        </div>
+        <div class="field-group">
+          <label>c (imaginary) — <span id="fxJiVal">0.156</span></label>
+          <input type="range" id="fxJi" min="-1.6" max="1.6" step="0.001" value="0.156">
+        </div>
+      </div>
+      <div id="fxLsysFields">
+        <div class="field-group">
+          <label>Start from a classic</label>
+          <select id="fxPreset"><option value="">Choose a preset…</option></select>
+        </div>
+        <div class="field-group">
+          <label>Axiom</label>
+          <input type="text" id="fxAxiom" value="F--F--F" spellcheck="false">
+        </div>
+        <div class="field-group">
+          <label>Rules (one per line)</label>
+          <textarea id="fxRules" rows="3" spellcheck="false">F=F+F--F+F</textarea>
+        </div>
+        <div class="two-col">
+          <div class="field-group">
+            <label>Angle (°)</label>
+            <input type="number" id="fxAngle" value="60" min="1" max="180" step="0.5">
+          </div>
+          <div class="field-group">
+            <label>Iterations</label>
+            <input type="number" id="fxIter" value="4" min="0" max="16">
+          </div>
+        </div>
+        <p class="hint">F G A B draw a line · f moves · + and − turn · | turns around · [ ] branch. Other letters are placeholders for rules.</p>
+      </div>
+      <button class="btn" type="button" id="fxEditBtn">✎ Edit this L-system</button>
+      <div class="field-group">
+        <label>Symmetry — <span id="fxSymVal">1</span>-fold</label>
+        <input type="range" id="fxSym" min="1" max="12" step="1" value="1">
+      </div>
+      <label class="fx-check"><input type="checkbox" id="fxMirror"> Mirror (kaleidoscope)</label>
+      <div class="field-group">
+        <label>Zoom — <span id="fxZoomVal">100</span>%</label>
+        <input type="range" id="fxZoom" min="25" max="400" step="1" value="100">
+      </div>
+      <div class="field-group">
+        <label>Rotation — <span id="fxRotVal">0</span>°</label>
+        <input type="range" id="fxRot" min="0" max="359" step="1" value="0">
+      </div>
+      <div class="two-col">
+        <div class="field-group">
+          <label>Shift X — <span id="fxOxVal">0</span></label>
+          <input type="range" id="fxOx" min="-50" max="50" step="1" value="0">
+        </div>
+        <div class="field-group">
+          <label>Shift Y — <span id="fxOyVal">0</span></label>
+          <input type="range" id="fxOy" min="-50" max="50" step="1" value="0">
+        </div>
+      </div>
+      <div class="field-group">
+        <label>Weight / contrast — <span id="fxWtVal">5</span></label>
+        <input type="range" id="fxWt" min="1" max="10" step="1" value="5">
+      </div>
+      <label class="fx-check"><input type="checkbox" id="fxFill"> Solid fill</label>
+      <button class="btn" type="button" id="fxResetBtn">Reset view</button>
     </div>
 
     <!-- COLORS -->
@@ -2737,6 +2838,774 @@ function recQuadtree() { // noise-driven quadtree with circles in its leaves
   q((W - side) / 2, (H - side) / 2, side, 0);
 }
 
+// ── FRACTAL ENGINE & FRACTAL LAB ──────────────────────────────────────────
+// Fractal lab settings live in `fx` and travel inside share codes / saved
+// versions (state key `fx`), so every lab fractal stays reproducible.
+const FX_DEFAULTS = { sym: 1, mir: 0, zm: 100, rot: 0, ox: 0, oy: 0, wt: 5, fill: 0,
+  jr: -0.8, ji: 0.156, ax: 'F--F--F', ru: 'F=F+F--F+F', an: 60, it: 4 };
+let fx = Object.assign({}, FX_DEFAULTS);
+let fxFast = false, fxHQ = false, fxLiveTimer = null;
+const fxCache = {};
+
+function fxCached(kind, key, compute) {
+  const c = fxCache[kind];
+  if (c && c.key === key) return c.val;
+  const val = compute();
+  fxCache[kind] = { key, val };
+  return val;
+}
+function fxIsEditor() { return ctx.canvas === cv; }
+function fxSetInfo(text) {
+  if (!fxIsEditor()) return;
+  const el = document.getElementById('fxInfo');
+  if (el) el.textContent = text;
+}
+function fxOpts() {
+  return { sym: fx.sym, mir: !!fx.mir, zm: fx.zm / 100, rot: fx.rot * Math.PI / 180,
+    ox: fx.ox / 100, oy: fx.oy / 100, wt: fx.wt, fill: !!fx.fill, cover: false };
+}
+function fixedOpts(extra) {
+  return Object.assign({ sym: 1, mir: false, zm: 1, rot: 0, ox: 0, oy: 0, wt: 5, fill: false, cover: true }, extra || {});
+}
+function fxQuality(budget) {
+  let q = Math.min(1, Math.sqrt(budget / (W * H)));
+  if (fxHQ) q = Math.min(1, Math.sqrt(6e6 / (W * H)));
+  else if (!fxIsEditor()) q *= 0.5;
+  else if (fxFast) q *= 0.45;
+  return q;
+}
+function fxOptsKey(o) { return [o.sym, o.mir, o.zm, o.rot, o.ox, o.oy, o.cover].join(','); }
+
+// Maps fractal coordinates to canvas coordinates, with n-fold symmetry and
+// optional mirroring (kaleidoscope) around the canvas centre.
+function fxMapper(bbox, o) {
+  const bw = Math.max(1e-9, bbox.x1 - bbox.x0), bh = Math.max(1e-9, bbox.y1 - bbox.y0);
+  const M = { mx: (bbox.x0 + bbox.x1) / 2, my: (bbox.y0 + bbox.y1) / 2,
+    cx: W / 2 + o.ox * W, cy: H / 2 + o.oy * H, copies: [], dx: 0, s: 1 };
+  const n = Math.max(1, o.sym | 0);
+  if (n === 1 && !o.mir) {
+    M.s = (o.cover ? Math.max(W / bw, H / bh) * 1.02 : Math.min(W / bw, H / bh) * 0.92) * o.zm;
+    M.copies.push({ c: Math.cos(o.rot), sn: Math.sin(o.rot), f: 1 });
+  } else {
+    const Rr = Math.min(W, H) * 0.5 * o.zm;
+    M.s = Rr * 0.95 / Math.max(bw, bh);
+    M.dx = Rr * 0.5;
+    for (let k = 0; k < n; k++) {
+      const a = o.rot + k * Math.PI * 2 / n;
+      M.copies.push({ c: Math.cos(a), sn: Math.sin(a), f: 1 });
+      if (o.mir) M.copies.push({ c: Math.cos(a), sn: Math.sin(a), f: -1 });
+    }
+  }
+  return M;
+}
+
+function fxBlit(pw, ph, alphaAt) {
+  const off = document.createElement('canvas');
+  off.width = pw; off.height = ph;
+  const octx = off.getContext('2d');
+  const img = octx.createImageData(pw, ph), d = img.data;
+  const { r, g, b } = hexToRgb(accentColor);
+  for (let i = 0, j = 0; i < pw * ph; i++, j += 4) {
+    const a = alphaAt(i);
+    if (!(a > 0)) continue;
+    d[j] = r; d[j + 1] = g; d[j + 2] = b; d[j + 3] = Math.min(255, a * 255 + 0.5);
+  }
+  octx.putImageData(img, 0, 0);
+  ctx.save();
+  ctx.imageSmoothingEnabled = true;
+  ctx.imageSmoothingQuality = 'high';
+  ctx.drawImage(off, 0, 0, W, H);
+  ctx.restore();
+}
+
+// ── Point clouds (chaos game): IFS, n-flakes, fractal flames ──
+function fxRenderCloud(key, makeStep, o, nPts) {
+  const q = fxQuality(6e5);
+  const pw = Math.max(16, Math.round(W * q)), ph = Math.max(16, Math.round(H * q));
+  const N = Math.round(nPts * (fxHQ ? 2 : !fxIsEditor() ? 0.3 : fxFast ? 0.25 : 1));
+  const res = fxCached('cloud', [key, pw, ph, N, fxOptsKey(o)].join('|'), () => {
+    const R = r2Rand(seed ^ 0x5bd1e995);
+    const step = makeStep(R);
+    const p = [R() * 0.2, R() * 0.2];
+    const bad = () => !(Math.abs(p[0]) < 1e9 && Math.abs(p[1]) < 1e9);
+    for (let i = 0; i < 60; i++) { step(p); if (bad()) { p[0] = R() - 0.5; p[1] = R() - 0.5; } }
+    const S = 5000, xs = [], ys = [];
+    for (let i = 0; i < S * 3 && xs.length < S; i++) {
+      step(p);
+      if (bad()) { p[0] = R() - 0.5; p[1] = R() - 0.5; continue; }
+      xs.push(p[0]); ys.push(p[1]);
+    }
+    if (xs.length < 20) return null;
+    xs.sort((a, b) => a - b); ys.sort((a, b) => a - b);
+    const lo = Math.floor(xs.length * 0.004), hi = Math.ceil(xs.length * 0.996) - 1;
+    const M = fxMapper({ x0: xs[lo], x1: xs[hi], y0: ys[lo], y1: ys[hi] }, o);
+    const hist = new Float32Array(pw * ph);
+    const sxq = pw / W, syq = ph / H;
+    let maxh = 0;
+    for (let i = 0; i < N; i++) {
+      step(p);
+      if (bad()) { p[0] = R() - 0.5; p[1] = R() - 0.5; continue; }
+      for (let c = 0; c < M.copies.length; c++) {
+        const cp = M.copies[c];
+        const lx = (p[0] - M.mx) * M.s + M.dx, ly = (p[1] - M.my) * M.s * cp.f;
+        const X = (M.cx + lx * cp.c - ly * cp.sn) * sxq, Y = (M.cy + lx * cp.sn + ly * cp.c) * syq;
+        if (X < 0 || Y < 0 || X >= pw || Y >= ph) continue;
+        const k = (Y | 0) * pw + (X | 0);
+        const v = ++hist[k];
+        if (v > maxh) maxh = v;
+      }
+    }
+    return { hist, maxh, pw, ph };
+  });
+  if (!res || !res.maxh) return;
+  const O = opacityVal / 100, lm = Math.log(1 + res.maxh), gamma = 1.2 - o.wt * 0.09;
+  fxBlit(res.pw, res.ph, i => {
+    const h = res.hist[i];
+    if (!h) return 0;
+    return o.fill ? O * 0.85 : O * Math.min(1, 0.12 + 1.15 * Math.pow(Math.log(1 + h) / lm, gamma));
+  });
+}
+
+function fxGenIFS(R, chaos) {
+  const maps = [];
+  let desc;
+  const rotScale = (s1, s2, th, sh, e, f) => { // Rot(th) · [[s1, sh], [0, s2]] + (e, f)
+    const ct = Math.cos(th), st = Math.sin(th);
+    const a = ct * s1, b = ct * sh - st * s2, c = st * s1, d = st * sh + ct * s2;
+    maps.push({ a, b, c, d, e, f, w: Math.abs(a * d - b * c) + 0.05 });
+  };
+  const fam = R();
+  if (fam < 0.4) {
+    const k = 3 + Math.floor(R() * 5);
+    let r = k === 3 ? 0.5 : k === 4 ? 0.4 : 1 / (2 + 2 * Math.cos(2 * Math.PI / k));
+    r = Math.min(0.62, r * (0.9 + R() * 0.25));
+    const twist = R() < 0.5 ? 0 : (R() - 0.5) * (0.6 + chaos * 1.4);
+    for (let i = 0; i < k; i++) {
+      const a = -Math.PI / 2 + i * 2 * Math.PI / k;
+      rotScale(r, r, twist + chaos * (R() - 0.5) * 0.5, 0, Math.cos(a) * (1 - r), Math.sin(a) * (1 - r));
+    }
+    const centre = R() < 0.45;
+    if (centre) rotScale(r * (0.6 + R() * 0.5), r * (0.6 + R() * 0.5), R() * Math.PI, 0, 0, 0);
+    desc = `${k}-flake IFS · ${maps.length} maps · scale ${r.toFixed(2)}${twist ? ' · twisted' : ''}`;
+  } else if (fam < 0.65) {
+    const s = 0.82 + R() * 0.12, th = (0.15 + R() * 0.5) * (R() < 0.5 ? -1 : 1);
+    rotScale(s, s, th, 0, 0, 0);
+    const n = 1 + Math.floor(R() * 3);
+    for (let i = 0; i < n; i++) {
+      const sc = 0.08 + R() * 0.25;
+      rotScale(sc, sc * (0.6 + R() * 0.8), R() * Math.PI * 2, (R() - 0.5) * 0.3 * chaos, (R() - 0.5) * 1.6 + (i === 0 ? 0.8 : 0), (R() - 0.5) * 1.6);
+    }
+    desc = `Spiral IFS · ${n + 1} maps`;
+  } else {
+    const n = 2 + Math.floor(R() * 4);
+    for (let i = 0; i < n; i++) {
+      const s1 = 0.25 + R() * 0.5, s2 = (0.25 + R() * 0.5) * (R() < 0.25 ? -1 : 1);
+      rotScale(s1, s2, R() * Math.PI * 2, (R() - 0.5) * (0.3 + chaos * 0.8), (R() - 0.5) * 2, (R() - 0.5) * 2);
+    }
+    desc = `Random affine IFS · ${n} maps`;
+  }
+  const tot = maps.reduce((s, m) => s + m.w, 0);
+  let acc = 0;
+  const cum = maps.map(m => (acc += m.w / tot));
+  const step = (p, Rn) => {
+    const u = Rn();
+    let i = 0;
+    while (i < cum.length - 1 && u > cum[i]) i++;
+    const m = maps[i], x = p[0], y = p[1];
+    p[0] = m.a * x + m.b * y + m.e;
+    p[1] = m.c * x + m.d * y + m.f;
+  };
+  return { step, desc };
+}
+
+const FX_VARS = {
+  linear: (x, y) => [x, y],
+  sinusoidal: (x, y) => [Math.sin(x), Math.sin(y)],
+  spherical: (x, y) => { const r2 = x * x + y * y + 1e-9; return [x / r2, y / r2]; },
+  swirl: (x, y) => { const r2 = x * x + y * y, s = Math.sin(r2), c = Math.cos(r2); return [x * s - y * c, x * c + y * s]; },
+  horseshoe: (x, y) => { const r = Math.hypot(x, y) + 1e-9; return [(x - y) * (x + y) / r, 2 * x * y / r]; },
+  polar: (x, y) => [Math.atan2(x, y) / Math.PI, Math.hypot(x, y) - 1],
+  handkerchief: (x, y) => { const r = Math.hypot(x, y), t = Math.atan2(x, y); return [r * Math.sin(t + r), r * Math.cos(t - r)]; },
+  heart: (x, y) => { const r = Math.hypot(x, y), t = Math.atan2(x, y); return [r * Math.sin(t * r), -r * Math.cos(t * r)]; },
+  disc: (x, y) => { const r = Math.hypot(x, y), t = Math.atan2(x, y) / Math.PI; return [t * Math.sin(Math.PI * r), t * Math.cos(Math.PI * r)]; },
+  spiral: (x, y) => { const r = Math.hypot(x, y) + 1e-9, t = Math.atan2(x, y); return [(Math.cos(t) + Math.sin(r)) / r, (Math.sin(t) - Math.cos(r)) / r]; },
+  hyperbolic: (x, y) => { const r = Math.hypot(x, y) + 1e-9, t = Math.atan2(x, y); return [Math.sin(t) / r, r * Math.cos(t)]; },
+  diamond: (x, y) => { const r = Math.hypot(x, y), t = Math.atan2(x, y); return [Math.sin(t) * Math.cos(r), Math.cos(t) * Math.sin(r)]; },
+  bubble: (x, y) => { const k = 4 / (x * x + y * y + 4); return [k * x, k * y]; },
+  fisheye: (x, y) => { const k = 2 / (Math.hypot(x, y) + 1); return [k * y, k * x]; }
+};
+
+function fxGenFlame(R, chaos) {
+  const names = Object.keys(FX_VARS);
+  let best = null;
+  for (let attempt = 0; attempt < 8; attempt++) {
+    const n = 2 + Math.floor(R() * 3), maps = [];
+    for (let i = 0; i < n; i++) {
+      const m = { a: R() * 2 - 1, b: R() * 2 - 1, c: R() * 2 - 1, d: R() * 2 - 1, e: R() * 2 - 1, f: R() * 2 - 1, w: 0.2 + R(), vars: [] };
+      const nv = 1 + (R() < 0.4 + chaos * 0.4 ? 1 : 0);
+      for (let v = 0; v < nv; v++) m.vars.push([names[Math.floor(R() * names.length)], 0.3 + R() * 0.7]);
+      const tw = m.vars.reduce((s, v) => s + v[1], 0);
+      m.vars.forEach(v => { v[1] /= tw; });
+      maps.push(m);
+    }
+    const tot = maps.reduce((s, m) => s + m.w, 0);
+    let acc = 0;
+    const cum = maps.map(m => (acc += m.w / tot));
+    const step = (p, Rn) => {
+      const u = Rn();
+      let i = 0;
+      while (i < cum.length - 1 && u > cum[i]) i++;
+      const m = maps[i];
+      const x = m.a * p[0] + m.b * p[1] + m.e, y = m.c * p[0] + m.d * p[1] + m.f;
+      let nx = 0, ny = 0;
+      for (let k = 0; k < m.vars.length; k++) {
+        const r = FX_VARS[m.vars[k][0]](x, y);
+        nx += m.vars[k][1] * r[0]; ny += m.vars[k][1] * r[1];
+      }
+      p[0] = nx; p[1] = ny;
+    };
+    // Score the candidate by how much of its bounding box the attractor covers.
+    const Rt = r2Rand(attempt * 7919 + 1), p = [0.1, 0.1], xs = [], ys = [];
+    for (let i = 0; i < 3000; i++) {
+      step(p, Rt);
+      if (!(Math.abs(p[0]) < 1e6 && Math.abs(p[1]) < 1e6)) { p[0] = Rt() - 0.5; p[1] = Rt() - 0.5; continue; }
+      if (i > 50) { xs.push(p[0]); ys.push(p[1]); }
+    }
+    let score = 0;
+    if (xs.length > 500) {
+      const sx = xs.slice().sort((a, b) => a - b), sy = ys.slice().sort((a, b) => a - b);
+      const x0 = sx[Math.floor(sx.length * 0.02)], x1 = sx[Math.floor(sx.length * 0.98)];
+      const y0 = sy[Math.floor(sy.length * 0.02)], y1 = sy[Math.floor(sy.length * 0.98)];
+      if (x1 - x0 > 1e-6 && y1 - y0 > 1e-6) {
+        const seen = new Set();
+        for (let i = 0; i < xs.length; i++) {
+          const gx = Math.floor((xs[i] - x0) / (x1 - x0) * 40), gy = Math.floor((ys[i] - y0) / (y1 - y0) * 40);
+          if (gx >= 0 && gy >= 0 && gx < 40 && gy < 40) seen.add(gy * 40 + gx);
+        }
+        score = seen.size / 1600;
+      }
+    }
+    if (!best || score > best.score) best = { step, maps, score };
+    if (score > 0.14) break;
+  }
+  const used = [...new Set(best.maps.flatMap(m => m.vars.map(v => v[0])))];
+  return { step: best.step, desc: `Fractal flame · ${best.maps.length} maps · ${used.join(', ')}` };
+}
+
+// ── L-systems ──
+const FX_DRAW = { F: 1, G: 1, A: 1, B: 1 };
+function fxParseRules(text) {
+  const rules = {}, errs = [];
+  String(text || '').split(/[\n;,]+/).forEach(line => {
+    const t = line.trim();
+    if (!t) return;
+    const m = t.match(/^(\S)\s*(?:=|->|→|:)\s*(.*)$/);
+    if (!m) { errs.push(t); return; }
+    rules[m[1]] = m[2].replace(/\s+/g, '');
+  });
+  return { rules, errs };
+}
+function fxLsysExpand(axiom, rules, maxIter, capSeg) {
+  const drawsOf = {}, lenOf = {};
+  const expansion = ch => (rules[ch] !== undefined ? rules[ch] : ch);
+  const cnt = s => { let n = 0; for (const ch of s) if (FX_DRAW[ch]) n++; return n; };
+  let s = axiom, n = 0;
+  for (; n < maxIter; n++) {
+    let draws = 0, len = 0;
+    for (const ch of s) {
+      if (drawsOf[ch] === undefined) { const e = expansion(ch); drawsOf[ch] = cnt(e); lenOf[ch] = e.length; }
+      draws += drawsOf[ch]; len += lenOf[ch];
+    }
+    if (draws > capSeg || len > 4e6) break;
+    let out = '';
+    const parts = [];
+    for (const ch of s) parts.push(expansion(ch));
+    out = parts.join('');
+    if (out === s) { n = maxIter; break; }
+    s = out;
+  }
+  return { s, n };
+}
+function fxLsysPath(str, angDeg, heading, jitter, R) {
+  const a = angDeg * Math.PI / 180;
+  let x = 0, y = 0, h = heading, cur = [0, 0], segs = 0;
+  const stack = [], lines = [];
+  const bb = { x0: 0, x1: 0, y0: 0, y1: 0 };
+  const turn = sign => { h += sign * a * (jitter ? 1 + (R() - 0.5) * jitter : 1); };
+  for (const ch of str) {
+    if (FX_DRAW[ch]) {
+      x += Math.cos(h); y += Math.sin(h); cur.push(x, y); segs++;
+      if (x < bb.x0) bb.x0 = x; if (x > bb.x1) bb.x1 = x;
+      if (y < bb.y0) bb.y0 = y; if (y > bb.y1) bb.y1 = y;
+    } else if (ch === 'f') {
+      x += Math.cos(h); y += Math.sin(h);
+      if (cur.length > 2) lines.push(cur);
+      cur = [x, y];
+    } else if (ch === '+') turn(1);
+    else if (ch === '-') turn(-1);
+    else if (ch === '|') h += Math.PI;
+    else if (ch === '[') stack.push(x, y, h);
+    else if (ch === ']' && stack.length) {
+      h = stack.pop(); y = stack.pop(); x = stack.pop();
+      if (cur.length > 2) lines.push(cur);
+      cur = [x, y];
+    }
+  }
+  if (cur.length > 2) lines.push(cur);
+  return { lines, bbox: bb, segs };
+}
+function fxLsysCapFor(o, base) {
+  const copies = Math.max(1, o.sym) * (o.mir ? 2 : 1);
+  return Math.max(2000, Math.floor((fxFast || !fxIsEditor() ? base / 4 : base) / copies));
+}
+function fxRenderLsys(key, axiom, rules, angle, iters, heading, o, jitter) {
+  const cap = fxLsysCapFor(o, 500000);
+  const res = fxCached('lsys', [key, axiom, JSON.stringify(rules), angle, iters, heading, jitter, cap, seed].join('|'), () => {
+    const ex = fxLsysExpand(axiom, rules, iters, cap);
+    const path = fxLsysPath(ex.s, angle, heading, jitter, r2Rand(seed + 3));
+    path.n = ex.n;
+    return path;
+  });
+  if (!res.segs) return res;
+  const M = fxMapper(res.bbox, o), O = opacityVal / 100;
+  ctx.save();
+  ctx.lineWidth = Math.max(0.6, Math.min(M.s * 0.45, W * 0.0011 * (0.4 + o.wt * 0.32)));
+  ctx.lineCap = 'round';
+  ctx.lineJoin = 'round';
+  ctx.strokeStyle = acA(0.78 * O);
+  ctx.fillStyle = acA(0.3 * O);
+  for (const cp of M.copies) {
+    ctx.beginPath();
+    for (const L of res.lines) {
+      for (let k = 0; k < L.length; k += 2) {
+        const lx = (L[k] - M.mx) * M.s + M.dx, ly = (L[k + 1] - M.my) * M.s * cp.f;
+        const X = M.cx + lx * cp.c - ly * cp.sn, Y = M.cy + lx * cp.sn + ly * cp.c;
+        k ? ctx.lineTo(X, Y) : ctx.moveTo(X, Y);
+      }
+    }
+    if (o.fill) ctx.fill('evenodd');
+    ctx.stroke();
+  }
+  ctx.restore();
+  return res;
+}
+function fxGenLsys(R, chaos) {
+  const fam = R();
+  let axiom, rules = {}, angle, heading = -Math.PI / 2, iters;
+  if (fam < 0.45) {
+    const angs = [90, 60, 45, 72, 120, 36];
+    angle = angs[Math.floor(R() * angs.length)];
+    const sides = Math.round(360 / angle);
+    axiom = Array(sides).fill('F').join('+');
+    const m = 3 + Math.floor(R() * 5), turns = [];
+    for (let i = 0; i < m - 1; i++) turns.push(Math.floor(R() * 5) - 2);
+    let sum = turns.reduce((s, t) => s + t, 0);
+    while (sum !== 0) {
+      const i = Math.floor(R() * turns.length);
+      if (sum > 0 && turns[i] > -2) { turns[i]--; sum--; }
+      else if (sum < 0 && turns[i] < 2) { turns[i]++; sum++; }
+    }
+    let rule = '';
+    for (let i = 0; i < m; i++) {
+      rule += 'F';
+      if (i < m - 1) rule += turns[i] > 0 ? '+'.repeat(turns[i]) : '-'.repeat(-turns[i]);
+    }
+    rules.F = rule;
+    iters = 2 + Math.floor(densityVal / 2);
+  } else if (fam < 0.8) {
+    angle = 15 + Math.floor(R() * 25);
+    const pieces = ['F', '[+X]', '[-X]', '+X', '-X', 'X', '[++X]', '[--X]', 'F[+X]', 'F[-X]'];
+    let x = '';
+    const len = 3 + Math.floor(R() * 4);
+    for (let i = 0; i < len; i++) x += pieces[Math.floor(R() * pieces.length)];
+    if (x.indexOf('[') < 0) x += '[+X]';
+    if (x.indexOf('X') < 0) x += 'X';
+    rules.X = 'F' + x;
+    rules.F = R() < 0.6 ? 'FF' : 'F';
+    axiom = 'X';
+    iters = 4 + Math.floor(densityVal / 3);
+  } else {
+    const angs = [90, 60, 45];
+    angle = angs[Math.floor(R() * angs.length)];
+    const sg = () => (R() < 0.5 ? '+' : '-');
+    rules.X = 'X' + sg() + 'YF' + sg();
+    rules.Y = sg() + 'FX' + sg() + 'Y';
+    if (R() < 0.4) rules.X += 'F' + sg();
+    axiom = 'FX';
+    iters = 8 + densityVal;
+  }
+  const text = Object.keys(rules).map(k => k + '=' + rules[k]).join('\n');
+  return { axiom, rules, angle, heading, iters, text,
+    desc: `L-system · axiom ${axiom} · ${text.replace(/\n/g, ' · ')} · ${angle}°` };
+}
+
+// ── Escape-time fractals: Julia & Mandelbrot ──
+function fxRenderEscape(kind, P, o) {
+  const q = fxQuality(3.4e5);
+  const pw = Math.max(16, Math.round(W * q)), ph = Math.max(16, Math.round(H * q));
+  const res = fxCached('esc', [kind, P.cr, P.ci, P.re, P.im, P.span, P.maxIt, pw, ph, fxOptsKey(o)].join('|'), () => {
+    const buf = new Float32Array(pw * ph);
+    const unit = Math.min(W, H) / 2, scale = (P.span / 2) / (unit * o.zm);
+    const cr = Math.cos(-o.rot), sr = Math.sin(-o.rot), n = Math.max(1, o.sym | 0), sector = Math.PI * 2 / n;
+    const re0 = P.re + o.ox * P.span * 2, im0 = P.im + o.oy * P.span * 2;
+    const maxIt = P.maxIt;
+    let minNu = Infinity;
+    for (let py = 0; py < ph; py++) {
+      for (let px = 0; px < pw; px++) {
+        const X = (px + 0.5) / q - W / 2, Y = (py + 0.5) / q - H / 2;
+        let x = X * cr - Y * sr, y = X * sr + Y * cr;
+        if (n > 1 || o.mir) {
+          let a = Math.atan2(y, x);
+          const r = Math.hypot(x, y);
+          if (n > 1) { a = ((a % sector) + sector) % sector; if (o.mir && a > sector / 2) a = sector - a; }
+          else a = Math.abs(a);
+          x = r * Math.cos(a); y = r * Math.sin(a);
+        }
+        const pr = re0 + x * scale, pi = im0 + y * scale;
+        let zr, zi, cR, cI;
+        if (kind === 'm') {
+          zr = 0; zi = 0; cR = pr; cI = pi;
+          const xq = pr - 0.25, qq = xq * xq + pi * pi;
+          if (qq * (qq + xq) <= 0.25 * pi * pi || (pr + 1) * (pr + 1) + pi * pi <= 0.0625) { buf[py * pw + px] = -1; continue; }
+        } else { zr = pr; zi = pi; cR = P.cr; cI = P.ci; }
+        let it = 0, r2 = zr * zr + zi * zi;
+        while (r2 < 256 && it < maxIt) {
+          const t = zr * zr - zi * zi + cR;
+          zi = 2 * zr * zi + cI; zr = t;
+          r2 = zr * zr + zi * zi; it++;
+        }
+        if (it >= maxIt) { buf[py * pw + px] = -1; continue; }
+        const nu = it + 1 - Math.log2(Math.log(r2) / 2);
+        buf[py * pw + px] = nu;
+        if (nu < minNu) minNu = nu;
+      }
+    }
+    return { buf, pw, ph, minNu: isFinite(minNu) ? minNu : 0 };
+  });
+  const O = opacityVal / 100, chaos = chaosVal / 10, k = Math.max(3, 34 - o.wt * 3);
+  fxBlit(res.pw, res.ph, i => {
+    const v = res.buf[i];
+    if (v < 0) return o.fill ? O * 0.85 : 0;
+    const nu = Math.max(0, v - res.minNu);
+    const band = chaos > 0 ? 1 - chaos * 0.55 * (0.5 + 0.5 * Math.cos(nu * 0.9)) : 1;
+    return O * (1 - Math.exp(-nu / k)) * band;
+  });
+}
+function fxJuliaFromSeed(s) {
+  const R = r2Rand(s * 31 + 7), th = R() * Math.PI * 2, k = 1 + (R() - 0.35) * 0.06;
+  // Points just around the main cardioid of the Mandelbrot set give rich Julia sets.
+  const re = (Math.cos(th) / 2 - Math.cos(2 * th) / 4) * k, im = (Math.sin(th) / 2 - Math.sin(2 * th) / 4) * k;
+  return [Math.round(re * 1000) / 1000, Math.round(im * 1000) / 1000];
+}
+const FX_MANDEL_SPOTS = [
+  [-0.743643887, 0.131825904], [-0.1011, 0.9563], [-1.25066, 0.02012], [-0.745, 0.113],
+  [0.285, 0.01], [-1.768778833, -0.001738996], [-0.16, 1.0405], [-0.748, 0.1],
+  [-0.722, 0.246], [0.42884, -0.231345], [-1.62917, -0.0203968], [-0.761574, -0.0847596],
+  [0.001643721971153, -0.822467633298876], [-0.7746806106269039, -0.1374168856037867],
+  [-0.08, 0.656], [0.3245046418497685, 0.04855101129280834]
+];
+
+// ── Additional fixed fractals ──
+function recLevy() {
+  const R = r2Rand(seed), chaos = chaosVal / 10;
+  fxRenderLsys('levy', 'F', { F: '+F--F+' }, 45, Math.min(16, 8 + densityVal), 0,
+    fixedOpts({ cover: false, zm: 1.05, rot: chaos * (R() - 0.5) * Math.PI }), 0);
+}
+function recGosper() {
+  const R = r2Rand(seed), chaos = chaosVal / 10;
+  fxRenderLsys('gosper', 'A', { A: 'A-B--B+A++AA+B-', B: '+A-BB--B-A++A+B' }, 60, 2 + Math.floor(densityVal / 3), 0,
+    fixedOpts({ rot: R() * Math.PI * 2 * (0.2 + chaos) }), 0);
+}
+function recArrowhead() {
+  const R = r2Rand(seed), chaos = chaosVal / 10;
+  fxRenderLsys('arrow', 'A', { A: 'B-A-B', B: 'A+B+A' }, 60, 4 + Math.floor(densityVal / 2), 0,
+    fixedOpts({ cover: false, zm: 1.05, rot: chaos * (R() - 0.5) * Math.PI }), 0);
+}
+function recQuadKoch() {
+  const R = r2Rand(seed), chaos = chaosVal / 10;
+  fxRenderLsys('qkoch', 'F+F+F+F', { F: 'F+F-F-FF+F+F-F' }, 90, 1 + Math.floor(densityVal / 4), 0,
+    fixedOpts({ cover: false, zm: 1.0, rot: chaos * (R() - 0.5) * Math.PI / 2 }), 0);
+}
+function recPeano() {
+  fxRenderLsys('peano', 'X', { X: 'XFYFX+F+YFXFY-F-XFYFX', Y: 'YFXFY-F-XFYFX+F+YFXFY' }, 90,
+    2 + Math.floor(densityVal / 4), 0, fixedOpts(), chaosVal / 10 * 0.25);
+}
+function recVicsek() {
+  const R = r2Rand(seed), O = opacityVal / 100, chaos = chaosVal / 10;
+  const depth = Math.min(5, 2 + Math.floor(densityVal / 3)), side = Math.min(W, H);
+  const cols = Math.ceil(W / side), rows = Math.ceil(H / side);
+  const ox = (W - cols * side) / 2, oy = (H - rows * side) / 2;
+  const plus = R() < 0.5;
+  const cells = plus ? [[1, 0], [0, 1], [1, 1], [2, 1], [1, 2]] : [[0, 0], [2, 0], [1, 1], [0, 2], [2, 2]];
+  const v = (x, y, s, L) => {
+    if (L === depth) {
+      ctx.fillStyle = acA((0.5 + chaos * (R() - 0.5) * 0.7) * O);
+      ctx.fillRect(x, y, s * 0.94, s * 0.94);
+      return;
+    }
+    const t = s / 3;
+    cells.forEach(([i, j]) => v(x + i * t, y + j * t, t, L + 1));
+  };
+  for (let r = 0; r < rows; r++) for (let c = 0; c < cols; c++) v(ox + c * side, oy + r * side, side, 0);
+}
+function recTSquare() {
+  const O = opacityVal / 100, chaos = chaosVal / 10, R = r2Rand(seed);
+  const depth = Math.min(7, 3 + Math.floor(densityVal / 2)), side = Math.min(W, H);
+  const cols = Math.ceil(W / side), rows = Math.ceil(H / side);
+  const ox = (W - cols * side) / 2, oy = (H - rows * side) / 2;
+  const t = (cx, cy, s, L) => {
+    ctx.fillStyle = acA((0.1 + 0.45 * L / depth) * O);
+    ctx.fillRect(cx - s / 2, cy - s / 2, s, s);
+    if (L >= depth) return;
+    for (const [dx, dy] of [[-1, -1], [1, -1], [-1, 1], [1, 1]]) {
+      if (L > 0 && R() < chaos * 0.2) continue;
+      t(cx + dx * s / 2, cy + dy * s / 2, s / 2, L + 1);
+    }
+  };
+  for (let r = 0; r < rows; r++) for (let c = 0; c < cols; c++) t(ox + (c + 0.5) * side, oy + (r + 0.5) * side, side / 2, 0);
+}
+function recApollonian() {
+  const R = r2Rand(seed), O = opacityVal / 100, chaos = chaosVal / 10;
+  // Look into the curved gap between the outer circle and two big circles,
+  // where circles of every size crowd together.
+  const Rb = Math.max(W, H) * (1.25 + chaos * 0.5);
+  const view = -Math.PI / 2 + chaos * (R() - 0.5) * 0.6, dist = Rb * (0.7 + chaos * (R() - 0.5) * 0.12);
+  const cx = W / 2 - Math.cos(view) * dist, cy = H / 2 - Math.sin(view) * dist;
+  const minR = W * Math.max(0.0018, 0.012 - densityVal * 0.001);
+  const r = Rb / (1 + 2 / Math.sqrt(3)), rot0 = view + Math.PI / 3;
+  const draw1 = (c, depth) => {
+    const rad = 1 / c.k;
+    if (c.x + rad < 0 || c.y + rad < 0 || c.x - rad > W || c.y - rad > H) return;
+    ctx.beginPath();
+    ctx.arc(c.x, c.y, rad * 0.97, 0, Math.PI * 2);
+    if (r2Hash(Math.round(c.x), Math.round(c.y), seed) < 0.5) { ctx.fillStyle = acA((0.12 + 0.4 * Math.min(1, depth / 8)) * O); ctx.fill(); }
+    ctx.strokeStyle = acA(0.55 * O);
+    ctx.lineWidth = Math.max(0.8, rad * 0.04);
+    ctx.stroke();
+  };
+  const C = [{ k: -1 / Rb, x: cx, y: cy }];
+  for (let i = 0; i < 3; i++) {
+    const a = rot0 + i * Math.PI * 2 / 3;
+    C.push({ k: 1 / r, x: cx + Math.cos(a) * (Rb - r), y: cy + Math.sin(a) * (Rb - r) });
+  }
+  C.slice(1).forEach(c => draw1(c, 0));
+  const rec = (a, b, c, d, depth) => { // Vieta jump: the circle in gap (a,b,c) opposite d
+    const k = 2 * (a.k + b.k + c.k) - d.k;
+    if (k <= 0 || 1 / k < minR || depth > 80) return;
+    const e = { k, x: (2 * (a.k * a.x + b.k * b.x + c.k * c.x) - d.k * d.x) / k, y: (2 * (a.k * a.y + b.k * b.y + c.k * c.y) - d.k * d.y) / k };
+    draw1(e, depth + 1);
+    rec(a, b, e, c, depth + 1); rec(a, c, e, b, depth + 1); rec(b, c, e, a, depth + 1);
+  };
+  const [o, p, q, s] = C;
+  rec(p, q, s, o, 0); rec(o, q, s, p, 0); rec(o, p, s, q, 0); rec(o, p, q, s, 0);
+}
+function recNFlake() {
+  const R = r2Rand(seed), k = 5 + Math.floor(R() * 4), chaos = chaosVal / 10;
+  const r = 1 / (2 + 2 * Math.cos(2 * Math.PI / k)), centre = k % 2 === 0 || R() < 0.5;
+  const pts = [];
+  for (let i = 0; i < k; i++) { const a = -Math.PI / 2 + i * 2 * Math.PI / k; pts.push([Math.cos(a) * (1 - r), Math.sin(a) * (1 - r)]); }
+  if (centre) pts.push([0, 0]);
+  fxRenderCloud('nflake' + seed + k + centre, Rn => p => {
+    const t = pts[Math.floor(Rn() * pts.length)];
+    p[0] = p[0] * r + t[0]; p[1] = p[1] * r + t[1];
+  }, fixedOpts({ cover: false, zm: 1.05, rot: chaos * R() * Math.PI, wt: 6 }), 120000 + densityVal * 50000);
+}
+function recMandelbrot() {
+  fxRenderEscape('m', { re: -0.6, im: 0, span: 2.9, cr: 0, ci: 0, maxIt: 60 + densityVal * 20 },
+    fixedOpts({ wt: 6 }));
+}
+function recJulia() {
+  const c = fxJuliaFromSeed(seed);
+  fxRenderEscape('j', { re: 0, im: 0, span: 3.0, cr: c[0], ci: c[1], maxIt: 60 + densityVal * 22 },
+    fixedOpts({ wt: 6, rot: (chaosVal / 10) * Math.PI / 4 }));
+}
+
+// ── Fractal lab patterns (endless: every seed is a new fractal) ──
+function labIFS() {
+  const G = fxGenIFS(r2Rand(seed), chaosVal / 10);
+  fxRenderCloud('ifs|' + seed + '|' + chaosVal, R => p => G.step(p, R), fxOpts(), 150000 + densityVal * 60000);
+  fxSetInfo(G.desc + ' · seed ' + seed);
+}
+function labFlame() {
+  const G = fxGenFlame(r2Rand(seed), chaosVal / 10);
+  fxRenderCloud('flame|' + seed + '|' + chaosVal, R => p => G.step(p, R), fxOpts(), 200000 + densityVal * 80000);
+  fxSetInfo(G.desc + ' · seed ' + seed);
+}
+function labLsys() {
+  const G = fxGenLsys(r2Rand(seed), chaosVal / 10);
+  const res = fxRenderLsys('lab', G.axiom, G.rules, G.angle, G.iters, G.heading, fxOpts(), (chaosVal / 10) * 0.3);
+  fxSetInfo(G.desc + ' · ' + res.n + ' iterations · seed ' + seed);
+}
+function labCustom() {
+  const P = fxParseRules(fx.ru);
+  const axiom = String(fx.ax || '').replace(/\s+/g, '') || 'F';
+  const res = fxRenderLsys('custom', axiom, P.rules, fx.an, fx.it, -Math.PI / 2, fxOpts(), (chaosVal / 10) * 0.3);
+  let info = `${res.segs.toLocaleString('en')} segments · ${res.n} of ${fx.it} iterations`;
+  if (res.n < fx.it) info += ' (capped for speed)';
+  if (!res.segs) info = 'Nothing to draw yet: use F, G, A or B to draw a line.';
+  if (P.errs.length) info += ' · could not read: ' + P.errs.join(' | ');
+  fxSetInfo(info);
+}
+function labJulia() {
+  fxRenderEscape('j', { re: 0, im: 0, span: 3.0, cr: fx.jr, ci: fx.ji, maxIt: 60 + densityVal * 24 }, fxOpts());
+  fxSetInfo(`Julia set · c = ${fx.jr.toFixed(3)} ${fx.ji < 0 ? '−' : '+'} ${Math.abs(fx.ji).toFixed(3)}i`);
+}
+function labMandel() {
+  const R = r2Rand(seed), idx = Math.floor(R() * (FX_MANDEL_SPOTS.length + 1));
+  let re = -0.6, im = 0, span = 2.9, label = 'whole set';
+  if (idx < FX_MANDEL_SPOTS.length) {
+    [re, im] = FX_MANDEL_SPOTS[idx];
+    span = Math.exp(Math.log(0.004) + R() * (Math.log(0.3) - Math.log(0.004)));
+    label = `centre ${re.toFixed(5)} ${im < 0 ? '−' : '+'} ${Math.abs(im).toFixed(5)}i`;
+  }
+  const depth = Math.max(0, Math.log10(3 / (span / (fx.zm / 100))));
+  const maxIt = Math.min(1500, Math.round((60 + densityVal * 20) * (1 + 0.6 * depth)));
+  fxRenderEscape('m', { re, im, span, cr: 0, ci: 0, maxIt }, fxOpts());
+  fxSetInfo(`Mandelbrot zoom · ${label} · ${(3 / span * fx.zm / 100).toFixed(1)}× · seed ${seed}`);
+}
+
+// ── Fractal lab UI ──
+const FX_PRESETS = {
+  koch: ['Koch snowflake', 'F--F--F', 'F=F+F--F+F', 60, 4],
+  qkoch: ['Quadratic Koch island', 'F+F+F+F', 'F=F+F-F-FF+F+F-F', 90, 3],
+  dragon: ['Dragon curve', 'FX', 'X=X+YF+\nY=-FX-Y', 90, 12],
+  hilbert: ['Hilbert curve', 'A', 'A=+BF-AFA-FB+\nB=-AF+BFB+FA-', 90, 6],
+  arrow: ['Sierpiński arrowhead', 'A', 'A=B-A-B\nB=A+B+A', 60, 7],
+  gosper: ['Gosper flowsnake', 'A', 'A=A-B--B+A++AA+B-\nB=+A-BB--B-A++A+B', 60, 4],
+  levy: ['Lévy C curve', 'F', 'F=+F--F+', 45, 12],
+  plant: ['Fractal plant', 'X', 'X=F+[[X]-X]-F[-FX]+X\nF=FF', 25, 6],
+  bush: ['Bush', 'F', 'F=FF+[+F-F-F]-[-F+F+F]', 22.5, 4],
+  crystal: ['Crystal', 'F+F+F+F', 'F=FF+F++F+F', 90, 4],
+  penta: ['Pentaplexity', 'F++F++F++F++F', 'F=F++F++F|F-F++F', 36, 4],
+  sqsier: ['Square Sierpiński', 'F+XF+F+XF', 'X=XF-F+F-XF+F+XF-F+F-X', 90, 4]
+};
+const FX_CTRL = [ // [state key, input id, label id, formatter]
+  ['sym', 'fxSym', 'fxSymVal', v => v],
+  ['zm', 'fxZoom', 'fxZoomVal', v => v],
+  ['rot', 'fxRot', 'fxRotVal', v => v],
+  ['ox', 'fxOx', 'fxOxVal', v => v],
+  ['oy', 'fxOy', 'fxOyVal', v => v],
+  ['wt', 'fxWt', 'fxWtVal', v => v],
+  ['jr', 'fxJr', 'fxJrVal', v => (+v).toFixed(3)],
+  ['ji', 'fxJi', 'fxJiVal', v => (+v).toFixed(3)]
+];
+function fxNum(v, lo, hi, def) { v = +v; return isFinite(v) ? Math.max(lo, Math.min(hi, v)) : def; }
+function fxSanitize(src) {
+  const d = FX_DEFAULTS, s = src || {};
+  return {
+    sym: Math.round(fxNum(s.sym, 1, 12, d.sym)), mir: s.mir ? 1 : 0,
+    zm: Math.round(fxNum(s.zm, 25, 400, d.zm)), rot: Math.round(fxNum(s.rot, 0, 359, d.rot)),
+    ox: Math.round(fxNum(s.ox, -50, 50, d.ox)), oy: Math.round(fxNum(s.oy, -50, 50, d.oy)),
+    wt: Math.round(fxNum(s.wt, 1, 10, d.wt)), fill: s.fill ? 1 : 0,
+    jr: fxNum(s.jr, -1.6, 1.6, d.jr), ji: fxNum(s.ji, -1.6, 1.6, d.ji),
+    ax: typeof s.ax === 'string' ? s.ax.slice(0, 200) : d.ax,
+    ru: typeof s.ru === 'string' ? s.ru.slice(0, 1200) : d.ru,
+    an: fxNum(s.an, 1, 180, d.an), it: Math.round(fxNum(s.it, 0, 16, d.it))
+  };
+}
+function fxStateForShare() {
+  const s = { sym: fx.sym, mir: fx.mir, zm: fx.zm, rot: fx.rot, ox: fx.ox, oy: fx.oy, wt: fx.wt, fill: fx.fill };
+  if (patternType === 'lab_julia') { s.jr = fx.jr; s.ji = fx.ji; }
+  if (patternType === 'lab_custom') { s.ax = fx.ax; s.ru = fx.ru; s.an = fx.an; s.it = fx.it; }
+  return s;
+}
+function applyFxState(src) {
+  fx = Object.assign({}, FX_DEFAULTS, fxSanitize(Object.assign({}, FX_DEFAULTS, src || {})));
+  syncFxUI();
+}
+function syncFxUI() {
+  FX_CTRL.forEach(([k, id, lid, fmt]) => {
+    const el = document.getElementById(id);
+    if (!el) return;
+    el.value = fx[k];
+    document.getElementById(lid).textContent = fmt(fx[k]);
+  });
+  document.getElementById('fxMirror').checked = !!fx.mir;
+  document.getElementById('fxFill').checked = !!fx.fill;
+  document.getElementById('fxAxiom').value = fx.ax;
+  document.getElementById('fxRules').value = fx.ru;
+  document.getElementById('fxAngle').value = fx.an;
+  document.getElementById('fxIter').value = fx.it;
+  updateFxPanel();
+}
+function updateFxPanel() {
+  const panel = document.getElementById('fxPanel');
+  if (!panel) return;
+  const lab = String(patternType).startsWith('lab_');
+  panel.style.display = lab ? '' : 'none';
+  document.getElementById('fxJuliaFields').style.display = patternType === 'lab_julia' ? '' : 'none';
+  document.getElementById('fxLsysFields').style.display = patternType === 'lab_custom' ? '' : 'none';
+  document.getElementById('fxEditBtn').style.display = patternType === 'lab_lsys' ? '' : 'none';
+  if (!lab) document.getElementById('fxInfo').textContent = '';
+}
+function fxLiveDraw() {
+  fxFast = true;
+  draw();
+  clearTimeout(fxLiveTimer);
+  fxLiveTimer = setTimeout(() => { fxFast = false; draw(); }, 220);
+}
+function fxSetPattern(p) {
+  patternType = p;
+  document.getElementById('patternSel').value = p;
+  updateFxPanel();
+}
+(function wireFractalLab() {
+  FX_CTRL.forEach(([k, id, lid, fmt]) => {
+    document.getElementById(id).addEventListener('input', e => {
+      fx[k] = +e.target.value;
+      document.getElementById(lid).textContent = fmt(fx[k]);
+      fxLiveDraw();
+    });
+  });
+  document.getElementById('fxMirror').addEventListener('change', e => { fx.mir = e.target.checked ? 1 : 0; draw(); });
+  document.getElementById('fxFill').addEventListener('change', e => { fx.fill = e.target.checked ? 1 : 0; draw(); });
+  const textChanged = () => {
+    fx.ax = document.getElementById('fxAxiom').value.slice(0, 200);
+    fx.ru = document.getElementById('fxRules').value.slice(0, 1200);
+    fx.an = fxNum(document.getElementById('fxAngle').value, 1, 180, fx.an);
+    fx.it = Math.round(fxNum(document.getElementById('fxIter').value, 0, 16, fx.it));
+    document.getElementById('fxPreset').value = '';
+    clearTimeout(fxLiveTimer);
+    fxLiveTimer = setTimeout(draw, 250);
+  };
+  ['fxAxiom', 'fxRules', 'fxAngle', 'fxIter'].forEach(id => document.getElementById(id).addEventListener('input', textChanged));
+  const presetSel = document.getElementById('fxPreset');
+  Object.keys(FX_PRESETS).forEach(k => {
+    const opt = document.createElement('option');
+    opt.value = k; opt.textContent = FX_PRESETS[k][0];
+    presetSel.appendChild(opt);
+  });
+  presetSel.addEventListener('change', e => {
+    const p = FX_PRESETS[e.target.value];
+    if (!p) return;
+    [, fx.ax, fx.ru, fx.an, fx.it] = p;
+    syncFxUI();
+    presetSel.value = e.target.value;
+    draw();
+  });
+  document.getElementById('fxEditBtn').addEventListener('click', () => {
+    const G = fxGenLsys(r2Rand(seed), chaosVal / 10);
+    fx.ax = G.axiom; fx.ru = G.text; fx.an = G.angle; fx.it = G.iters;
+    fxSetPattern('lab_custom');
+    syncFxUI();
+    draw();
+  });
+  document.getElementById('fxResetBtn').addEventListener('click', () => {
+    Object.assign(fx, { sym: 1, mir: 0, zm: 100, rot: 0, ox: 0, oy: 0, wt: 5, fill: 0 });
+    syncFxUI();
+    draw();
+  });
+  document.getElementById('patternSel').addEventListener('change', e => { patternType = e.target.value; updateFxPanel(); });
+  // Runs after the generic Regenerate handler has picked the new seed.
+  document.getElementById('regenBtn').addEventListener('click', () => setTimeout(() => {
+    if (patternType !== 'lab_julia') return;
+    [fx.jr, fx.ji] = fxJuliaFromSeed(seed);
+    syncFxUI();
+    draw();
+  }, 0));
+  updateFxPanel();
+})();
+
 const PATTERNS = {
   grid_r: patGrid_r, halftone: patHalftone, lines: patLines,
   crosshatch: patCrosshatch, triangles: patTriangles, waves: patWaves,
@@ -2765,7 +3634,12 @@ const PATTERNS = {
   plasma: patPlasma,
   circuit: patCircuit, cellular: patCellular, binary: patBinary, databars: patDataBars,
   low_poly: patLowPoly, ridgelines: patRidgelines, stipple: patStipple,
-  rec_hilbert: recHilbert, rec_carpet: recCarpet, rec_quadtree: recQuadtree
+  rec_hilbert: recHilbert, rec_carpet: recCarpet, rec_quadtree: recQuadtree,
+  rec_levy: recLevy, rec_gosper: recGosper, rec_arrowhead: recArrowhead, rec_quadkoch: recQuadKoch,
+  rec_peano: recPeano, rec_vicsek: recVicsek, rec_tsquare: recTSquare, rec_apollonian: recApollonian,
+  rec_nflake: recNFlake, rec_mandelbrot: recMandelbrot, rec_julia: recJulia,
+  lab_ifs: labIFS, lab_flame: labFlame, lab_lsys: labLsys, lab_julia: labJulia,
+  lab_mandel: labMandel, lab_custom: labCustom
 };
 
 // ── LOGO DRAWING ──────────────────────────────────────────────────────────
@@ -3409,7 +4283,9 @@ document.getElementById('applyRes').addEventListener('click',()=>{
 document.getElementById('exportBtn').addEventListener('click',()=>{
   let link=document.createElement('a');
   link.download='replication-research-cover-'+W+'x'+H+'.png';
+  fxHQ=true; draw();
   link.href=cv.toDataURL('image/png',1.0);
+  fxHQ=false; draw();
   link.click();
 });
 
@@ -3431,6 +4307,7 @@ function getState() {
     vp: volPos, vs: volSizePct, vsp: volShowPill ? 1 : 0,
     vc: volColor, vcc: volColorCustom,
   };
+  if (String(patternType).startsWith('lab_')) st.fx = fxStateForShare();
   if (!uploadedImage) st.nl = 1;
   return st;
 }
@@ -3494,6 +4371,7 @@ function applyPattern(st) {
     document.getElementById('opacity').value = opacityVal;
     document.getElementById('opacVal').textContent = opacityVal;
   }
+  updateFxPanel();
 }
 
 function applyState(st) {
@@ -3503,6 +4381,7 @@ function applyState(st) {
   if (st.o && ORIENT_PRESETS[st.o]) canvasOrientation = st.o;
 
   applyPattern(st);
+  applyFxState(st.fx);
 
   const acNorm = normalizeHex(st.ac);
   if (acNorm) accentColor = acNorm;

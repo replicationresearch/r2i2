@@ -48,7 +48,7 @@ The label sits inside a semi-transparent pill so it stays legible over any patte
 
 ### Pattern
 
-80 patterns across seven groups: Geometric, Shapes & motifs, Tilings & ornaments, Op art & optics, Data & tech, Organic & generative, and Recursive / fractal. Every pattern is procedural and seeded, so a share code or saved version always reproduces the same cover. A selection is listed below.
+97 patterns across eight groups: Geometric, Shapes & motifs, Tilings & ornaments, Op art & optics, Data & tech, Organic & generative, Recursive / fractal, and the endless Fractal lab. Every pattern is procedural and seeded, so a share code or saved version always reproduces the same cover. A selection is listed below.
 
 **Geometric patterns** tile the canvas with a repeated shape:
 
@@ -113,6 +113,23 @@ The label sits inside a semi-transparent pill so it stays legible over any patte
 | Hilbert curve | Space-filling curve with a tonal gradient |
 | Sierpiński carpet | Recursive square holes |
 | Quadtree circles | Noise-driven quadtree with circles in the leaves |
+
+**More fractals:** Lévy C curve, Gosper flowsnake, Sierpiński arrowhead, Quadratic Koch island, Peano curve, Vicsek fractal, T-square, Apollonian gasket, N-flake (chaos game), Mandelbrot set and Julia set.
+
+### Fractal lab (endless fractals)
+
+The **Fractal lab** patterns generate a new fractal for every seed, so **↺ Regenerate** gives a practically unlimited supply:
+
+| Pattern | What it generates |
+|---|---|
+| Random IFS fractal | Chaos-game attractors from random affine maps: n-flakes, spirals and free-form shapes |
+| Fractal flame | Random affine maps combined with non-linear variations (swirl, spherical, horseshoe, …), tone-mapped by density |
+| Random L-system | Random rewriting rules: edge-replacement curves, branching plants and dragon-like curves |
+| Julia explorer | Julia sets with adjustable *c*; Regenerate picks a new *c* near the Mandelbrot set's main cardioid |
+| Mandelbrot explorer | Zooms into interesting regions of the Mandelbrot set |
+| Custom L-system | Your own axiom, rules, angle and iterations, plus twelve classic presets (Koch, dragon, Hilbert, Gosper, plant, …) |
+
+When a lab pattern is selected, the **Fractal lab** panel adds symmetry (1–12-fold), a mirror/kaleidoscope switch, zoom, rotation, shift, weight/contrast and solid fill. **✎ Edit this L-system** copies a random L-system's rules into the custom editor. All lab settings are part of share codes, share links and saved versions, so any fractal can be shared exactly. **Export PNG** renders pixel-based fractals at full resolution.
 
 **Density** controls how many elements fill the page (sparse → dense).  
 **Randomness** controls how much variation there is in size, position, and rotation (uniform → wild).  
