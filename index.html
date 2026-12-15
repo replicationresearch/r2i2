@@ -4633,34 +4633,85 @@ let galleryRun = 0;
 const reducedMotion = () => window.matchMedia('(prefers-reduced-motion: reduce)').matches;
 const shuffleBtn = document.getElementById('shuffleGallery');
 
+function mixHex(a, b, t) {
+  const x = hexToRgb(a), y = hexToRgb(b);
+  const c = k => Math.round(x[k] + (y[k] - x[k]) * t).toString(16).padStart(2, '0');
+  return '#' + c('r') + c('g') + c('b');
+}
+
+// A colour scheme for the "colourful" gallery row: never a white background,
+// and REPLICATION in whatever reads best on it (not necessarily black).
+function colorfulScheme(accent, swatchColors, randomIndex) {
+  const other = () => {
+    const pool = swatchColors.filter(c => c.toLowerCase() !== accent.toLowerCase());
+    return pool[randomIndex(pool.length)] || '#023e8a';
+  };
+  const schemes = [
+    () => ({ name: 'Black', bg: 'black', bgc: '#111111', lpm: 'white', lpc: '#ffffff', ac: accent }),
+    () => ({ name: 'Deep tone', bg: 'custom', bgc: mixHex(accent, '#000000', 0.72), lpm: 'white', lpc: '#ffffff', ac: accent }),
+    () => ({ name: 'Pastel', bg: 'custom', bgc: mixHex(accent, '#ffffff', 0.86), lpm: 'custom', lpc: mixHex(accent, '#000000', 0.62), ac: accent }),
+    () => { const o = other(); return { name: 'Night', bg: 'custom', bgc: mixHex(o, '#000000', 0.78), lpm: 'custom', lpc: mixHex(o, '#ffffff', 0.8), ac: accent }; },
+    () => { const o = other(); return { name: 'Bold', bg: 'custom', bgc: o, lpm: 'custom', lpc: mixHex(o, '#000000', 0.7), ac: '#ffffff' }; },
+    () => ({ name: 'Inverted', bg: 'custom', bgc: accent, lpm: 'white', lpc: '#ffffff', ac: mixHex(accent, '#000000', 0.55) })
+  ];
+  const sc = schemes[randomIndex(schemes.length)]();
+  // Keep RESEARCH (and the pattern) and REPLICATION clearly readable on the background.
+  const bgHex = sc.bg === 'black' ? '#111111' : sc.bgc;
+  sc.ac = withContrast(sc.ac, bgHex);
+  if (sc.lpm === 'custom') sc.lpc = withContrast(sc.lpc, bgHex);
+  return sc;
+}
+
+function hexLum(h) {
+  const { r, g, b } = hexToRgb(h);
+  return (0.299 * r + 0.587 * g + 0.114 * b) / 255;
+}
+function withContrast(fg, bg, min = 0.32) {
+  const target = hexLum(bg) < 0.5 ? '#ffffff' : '#000000';
+  let c = fg;
+  for (let t = 0.15; Math.abs(hexLum(c) - hexLum(bg)) < min && t <= 0.9; t += 0.15) c = mixHex(fg, target, t);
+  return c;
+}
+
 function pickGalleryStyles(original) {
   const patterns = Array.from(document.getElementById('patternSel').options);
   const colors = Array.from(document.querySelectorAll('.swatch[data-c]'));
+  const swatchColors = colors.map(c => c.dataset.c);
   const randomIndex = length => Math.floor(Math.random() * length);
+  const colorfulRow = randomIndex(4);
   const picks = [];
   for (let i = 0; i < 16; i++) {
     const [pattern] = patterns.splice(randomIndex(patterns.length), 1);
     const color = colors[randomIndex(colors.length)];
-    picks.push({ pattern, color, style: {
+    const style = {
       p: pattern.value, s: randomIndex(99999), ac: color.dataset.c,
       d: 2 + randomIndex(6), ch: randomIndex(11), op: 35 + randomIndex(56),
       // An accent-colored background would hide the pattern.
-      bg: original.bg === 'color' ? 'white' : original.bg
-    } });
+      bg: original.bg === 'color' ? 'white' : original.bg,
+      bgc: original.bgc, lpm: original.lpm, lpc: original.lpc
+    };
+    let colorName = color.title;
+    if (Math.floor(i / 4) === colorfulRow) {
+      const sc = colorfulScheme(color.dataset.c, swatchColors, randomIndex);
+      Object.assign(style, { bg: sc.bg, bgc: sc.bgc, lpm: sc.lpm, lpc: sc.lpc, ac: sc.ac });
+      colorName = color.title + ' · ' + sc.name;
+    }
+    picks.push({ pattern, color, colorName, style });
   }
   return picks;
 }
 
 function useGalleryStyle(style) {
   ({p: patternType, s: seed, ac: accentColor, d: densityVal,
-    ch: chaosVal, op: opacityVal, bg: bgMode} = style);
+    ch: chaosVal, op: opacityVal, bg: bgMode, bgc: bgCustomColor,
+    lpm: logoPrimaryMode, lpc: logoPrimaryCustom} = style);
 }
 
-function buildGalleryTile({ pattern, color, style }, original, scale) {
+function buildGalleryTile({ pattern, colorName, style }, original, scale) {
   const editorCtx = ctx;
   try {
     const tile = document.createElement('button');
-    tile.setAttribute('aria-label', 'Edit ' + pattern.text + ', ' + color.title);
+    tile.setAttribute('aria-label', 'Edit ' + pattern.text + ', ' + colorName);
     const preview = document.createElement('canvas');
     preview.width = Math.round(W * scale);
     preview.height = Math.round(H * scale);
@@ -4673,7 +4724,11 @@ function buildGalleryTile({ pattern, color, style }, original, scale) {
       gallery.close();
       applyPattern(style);
       bgMode = style.bg;
+      bgCustomColor = style.bgc;
       bgColorCtrl.syncUI(bgMode, bgCustomColor);
+      logoPrimaryMode = style.lpm;
+      logoPrimaryCustom = style.lpc;
+      logoPrimaryCtrl.syncUI(logoPrimaryMode, logoPrimaryCustom);
       setAccentColor(style.ac);
     }
     tile.addEventListener('dblclick', editCover);
@@ -4683,7 +4738,7 @@ function buildGalleryTile({ pattern, color, style }, original, scale) {
     tile.append(preview);
     const state = getState();
     const logo = uploadedImage;
-    const label = [getIssueLabelText(), pattern.text, color.title].filter(Boolean).join(' · ');
+    const label = [getIssueLabelText(), pattern.text, colorName].filter(Boolean).join(' · ');
     return coverOption(tile, favoriteKey(state, logo), label,
       () => toggleFavorite(state, logo, preview, label));
   } finally {

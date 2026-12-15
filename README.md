@@ -14,7 +14,7 @@ A browser-based tool for generating annual cover images for *Replication Researc
 6. Click **↺ Regenerate** until you like the arrangement.
 7. Choose an export resolution and click **⬇ Export PNG**.
 
-To explore designs, open **Surprise me** above the preview. The 4×4 grid shows 16 different patterns with random colours and settings, keeping your image, issue label and dimensions. An accent-coloured background switches to white so the pattern stays visible. Choose **Shuffle all** for another set. Double-click a cover, tap it or focus it and press Enter to edit it. **Close** or Escape leaves your design unchanged.
+To explore designs, open **Surprise me** above the preview. The 4×4 grid shows 16 different patterns with random colours and settings, keeping your image, issue label and dimensions. An accent-coloured background switches to white so the pattern stays visible. One random row is always colourful: a black, deep, pastel, bold or inverted background, with REPLICATION in whatever colour reads best on it, and contrast checked automatically. Editing one of these covers takes over its background and REPLICATION colours too. Choose **Shuffle all** for another set. Double-click a cover, tap it or focus it and press Enter to edit it. **Close** or Escape leaves your design unchanged.
 
 ---
 
