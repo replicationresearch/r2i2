@@ -48,7 +48,7 @@ The label sits inside a semi-transparent pill so it stays legible over any patte
 
 ### Pattern
 
-23 patterns across two groups.
+80 patterns across seven groups: Geometric, Shapes & motifs, Tilings & ornaments, Op art & optics, Data & tech, Organic & generative, and Recursive / fractal. Every pattern is procedural and seeded, so a share code or saved version always reproduces the same cover. A selection is listed below.
 
 **Geometric patterns** tile the canvas with a repeated shape:
 
@@ -82,6 +82,37 @@ The label sits inside a semi-transparent pill so it stays legible over any patte
 | Barnsley fern cells | Points scattered into a fern leaf silhouette |
 | Penrose-like tiles | Quasi-symmetric five-fold tiling |
 | Mondrian subdivisions | Recursive rectangular grid à la Mondrian |
+
+**Tilings, op art, data and generative patterns** (added December 2026):
+
+| Pattern | Character |
+|---|---|
+| Herringbone parquet | 2:1 bricks laid in a 45° staircase |
+| Isometric cubes | Tumbling blocks shaded in three tones |
+| Hemp-leaf stars (asanoha) | Triangle lattice with six-point star spokes |
+| Greek key / meander | Repeating fret bands |
+| Eight-point stars | Star-and-cross lattice |
+| Flower of life | Overlapping circles on a triangular lattice |
+| Bauhaus tiles | Quarter circles, half discs and triangles on a grid |
+| Memphis confetti | Scattered squiggles, triangles, rings and zigzags |
+| Hex Truchet curves | Randomly rotated hex tiles forming continuous curves |
+| Moiré rings | Interference of two or three ring systems |
+| Op-art bulge | Stripes that swell through invisible lenses |
+| Wavy lines | Vertical lines with travelling sine amplitude |
+| Lissajous table | A grid of Lissajous figures |
+| Spirograph rosettes | Hypotrochoid curves |
+| Sunflower spiral | Golden-angle phyllotaxis dots |
+| Plasma halftone | Dot matrix modulated by a sine interference field |
+| Circuit board | Traces with 45° bends and solder pads |
+| Cellular automaton | Elementary Wolfram rules (30, 90, 110, …) |
+| Binary stream | Fading columns of 0s and 1s |
+| Bar chart skyline | Rows of noise-driven bar charts |
+| Low-poly facets | Jittered triangle mesh shaded by noise |
+| Ridgelines | Stacked, occluding ridgeline plot |
+| Noise stipple | Dot density following a noise field |
+| Hilbert curve | Space-filling curve with a tonal gradient |
+| Sierpiński carpet | Recursive square holes |
+| Quadtree circles | Noise-driven quadtree with circles in the leaves |
 
 **Density** controls how many elements fill the page (sparse → dense).  
 **Randomness** controls how much variation there is in size, position, and rotation (uniform → wild).  

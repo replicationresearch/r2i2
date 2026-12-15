@@ -678,6 +678,32 @@
             <option value="moroccan">Moroccan trellis</option>
             <option value="rings">Scattered rings</option>
           </optgroup>
+          <optgroup label="Tilings &amp; ornaments">
+            <option value="herringbone">Herringbone parquet</option>
+            <option value="cubes">Isometric cubes</option>
+            <option value="asanoha">Hemp-leaf stars (asanoha)</option>
+            <option value="greek_key">Greek key / meander</option>
+            <option value="star8">Eight-point stars</option>
+            <option value="flower_of_life">Flower of life</option>
+            <option value="bauhaus">Bauhaus tiles</option>
+            <option value="memphis">Memphis confetti</option>
+            <option value="hex_truchet">Hex Truchet curves</option>
+          </optgroup>
+          <optgroup label="Op art &amp; optics">
+            <option value="moire">Moiré rings</option>
+            <option value="op_bulge">Op-art bulge</option>
+            <option value="wavy_lines">Wavy lines</option>
+            <option value="lissajous">Lissajous table</option>
+            <option value="spirograph">Spirograph rosettes</option>
+            <option value="phyllotaxis">Sunflower spiral (phyllotaxis)</option>
+            <option value="plasma">Plasma halftone</option>
+          </optgroup>
+          <optgroup label="Data &amp; tech">
+            <option value="circuit">Circuit board</option>
+            <option value="cellular">Cellular automaton</option>
+            <option value="binary">Binary stream</option>
+            <option value="databars">Bar chart skyline</option>
+          </optgroup>
           <optgroup label="Organic &amp; generative">
             <option value="spray">Confetti spray</option>
             <option value="bubbles">Packed bubbles</option>
@@ -687,6 +713,9 @@
             <option value="maze">Truchet maze</option>
             <option value="truchet">Truchet arcs</option>
             <option value="spiral_single">Logarithmic spiral</option>
+            <option value="low_poly">Low-poly facets</option>
+            <option value="ridgelines">Ridgelines</option>
+            <option value="stipple">Noise stipple</option>
           </optgroup>
           <optgroup label="Recursive / Fractal">
             <option value="rec_sierpinski">Sierpiński triangles</option>
@@ -705,6 +734,9 @@
             <option value="rec_dragon">Dragon curve</option>
             <option value="rec_trisub">Triangle subdivision</option>
             <option value="rec_radial">Radial branching</option>
+            <option value="rec_hilbert">Hilbert curve</option>
+            <option value="rec_carpet">Sierpiński carpet</option>
+            <option value="rec_quadtree">Quadtree circles</option>
           </optgroup>
         </select>
       </div>
@@ -2025,6 +2057,686 @@ function recBranchRadial() { // radial recursive branching (snowflake-like)
 }
 
 
+// ── EXTENDED PROCEDURAL PATTERNS ──────────────────────────────────────────
+// Every pattern below is deterministic for a given seed / density / randomness,
+// so share codes and saved versions reproduce the exact same cover.
+function r2Rand(s) { // mulberry32 sequence seeded by the cover seed
+  let a = (s | 0) ^ 0x9E3779B9;
+  return function () {
+    a = (a + 0x6D2B79F5) | 0;
+    let t = Math.imul(a ^ (a >>> 15), 1 | a);
+    t = (t + Math.imul(t ^ (t >>> 7), 61 | t)) ^ t;
+    return ((t ^ (t >>> 14)) >>> 0) / 4294967296;
+  };
+}
+function r2Hash(a, b, s) {
+  let h = Math.imul(a | 0, 374761393) ^ Math.imul(b | 0, 668265263) ^ Math.imul(s | 0, 1274126177);
+  h = Math.imul(h ^ (h >>> 13), 1274126177);
+  h ^= h >>> 16;
+  return (h >>> 0) / 4294967296;
+}
+function r2Noise(x, y, s) { // smooth 2D value noise in [0,1]
+  const xi = Math.floor(x), yi = Math.floor(y);
+  const xf = x - xi, yf = y - yi;
+  const u = xf * xf * (3 - 2 * xf), v = yf * yf * (3 - 2 * yf);
+  const a = r2Hash(xi, yi, s), b = r2Hash(xi + 1, yi, s);
+  const c = r2Hash(xi, yi + 1, s), d = r2Hash(xi + 1, yi + 1, s);
+  return a + (b - a) * u + (c - a) * v + (a - b - c + d) * u * v;
+}
+function r2Fbm(x, y, s, oct) {
+  let t = 0, amp = 0.5, f = 1, n = 0;
+  for (let k = 0; k < (oct || 4); k++) { t += amp * r2Noise(x * f, y * f, s + k * 101); n += amp; amp *= 0.5; f *= 2; }
+  return t / n;
+}
+function acA(a) {
+  const { r, g, b } = hexToRgb(accentColor);
+  return `rgba(${r},${g},${b},${Math.max(0, Math.min(1, a)).toFixed(3)})`;
+}
+function r2Poly(pts) {
+  ctx.beginPath();
+  ctx.moveTo(pts[0][0], pts[0][1]);
+  for (let k = 1; k < pts.length; k++) ctx.lineTo(pts[k][0], pts[k][1]);
+  ctx.closePath();
+}
+
+// ── Tilings & ornaments ──
+function patHerringbone() { // parquet: 2:1 bricks in a 45° staircase
+  const R = r2Rand(seed), O = opacityVal / 100, chaos = chaosVal / 10;
+  const u = Math.max(W, H) / (16 + densityVal * 4), gap = u * 0.14;
+  const ext = Math.hypot(W, H) / 2 + u * 4, n = Math.ceil(ext / u) + 2;
+  ctx.save();
+  ctx.translate(W / 2, H / 2);
+  ctx.rotate(Math.PI / 4);
+  for (let k = -n; k <= n; k++) for (let i = -n; i <= n; i++) {
+    const x = (i + 2 * k) * u, y = (i - 2 * k) * u;
+    if (Math.abs(x) > ext || Math.abs(y) > ext) continue;
+    ctx.fillStyle = acA((0.2 + chaos * (R() - 0.5) * 0.35) * O);
+    ctx.fillRect(x + gap / 2, y + gap / 2, 2 * u - gap, u - gap);
+    ctx.fillStyle = acA((0.5 + chaos * (R() - 0.5) * 0.5) * O);
+    ctx.fillRect(x + gap / 2, y + u + gap / 2, u - gap, 2 * u - gap);
+  }
+  ctx.restore();
+}
+
+function patCubes() { // isometric tumbling blocks
+  const R = r2Rand(seed), O = opacityVal / 100, chaos = chaosVal / 10;
+  const s = W / (5 + densityVal * 1.6), dx = s * Math.sqrt(3), dy = s * 1.5, hw = dx / 2;
+  const rows = Math.ceil(H / dy) + 2, cols = Math.ceil(W / dx) + 2;
+  for (let r = -1; r <= rows; r++) for (let c = -1; c <= cols; c++) {
+    const cx = c * dx + (r & 1 ? hw : 0), cy = r * dy;
+    let t = [0.14, 0.42, 0.78];
+    if (R() < chaos * 0.6) { const k = 1 + Math.floor(R() * 2); t = t.slice(k).concat(t.slice(0, k)); }
+    if (R() < chaos * 0.12) continue;
+    const faces = [
+      [[0, 0], [-hw, -s / 2], [0, -s], [hw, -s / 2]],
+      [[0, 0], [-hw, -s / 2], [-hw, s / 2], [0, s]],
+      [[0, 0], [0, s], [hw, s / 2], [hw, -s / 2]]
+    ];
+    faces.forEach((f, k) => {
+      r2Poly(f.map(p => [cx + p[0], cy + p[1]]));
+      ctx.fillStyle = acA(t[k] * O);
+      ctx.fill();
+    });
+  }
+}
+
+function patAsanoha() { // Japanese hemp-leaf star lattice
+  const R = r2Rand(seed), O = opacityVal / 100, chaos = chaosVal / 10;
+  const t = W / (3 + densityVal * 1.2), h = t * Math.sqrt(3) / 2;
+  const rows = Math.ceil(H / h) + 1, cols = Math.ceil(W / t) + 2;
+  ctx.lineCap = 'round';
+  ctx.lineJoin = 'round';
+  const lw = Math.max(1.2, t * 0.028);
+  const spokes = (tri, a) => {
+    const gx = (tri[0][0] + tri[1][0] + tri[2][0]) / 3, gy = (tri[0][1] + tri[1][1] + tri[2][1]) / 3;
+    ctx.beginPath();
+    tri.forEach(p => { ctx.moveTo(gx, gy); ctx.lineTo(p[0], p[1]); });
+    ctx.strokeStyle = acA(a);
+    ctx.lineWidth = lw;
+    ctx.stroke();
+  };
+  for (let r = -1; r <= rows; r++) {
+    const off = k => (k & 1) * t / 2;
+    for (let c = -2; c <= cols; c++) {
+      const xa = c * t + off(r + 2), xb = c * t + off(r + 3);
+      const down = [[xa, r * h], [xa + t, r * h], [xa + t / 2, (r + 1) * h]];
+      const up = [[xb, (r + 1) * h], [xb + t, (r + 1) * h], [xb + t / 2, r * h]];
+      const a = (0.5 + chaos * (R() - 0.5) * 0.7) * O;
+      r2Poly(down);
+      ctx.strokeStyle = acA(0.55 * O);
+      ctx.lineWidth = lw;
+      ctx.stroke();
+      if (R() < chaos * 0.35) { r2Poly(down); ctx.fillStyle = acA(0.18 * O); ctx.fill(); }
+      spokes(down, a);
+      spokes(up, (0.5 + chaos * (R() - 0.5) * 0.7) * O);
+    }
+  }
+}
+
+function patGreekKey() { // meander / Greek key bands
+  const R = r2Rand(seed), O = opacityVal / 100, chaos = chaosVal / 10;
+  const g = W / (44 + densityVal * 8), pitch = 7 * g;
+  const rows = Math.ceil(H / pitch) + 1, y0 = (H - rows * pitch) / 2 + g;
+  const motif = [[0, 0], [0, 4], [4, 4], [4, 1], [1, 1], [1, 3], [3, 3], [3, 2], [2, 2]];
+  ctx.lineWidth = g * 0.5;
+  ctx.lineJoin = 'miter';
+  ctx.lineCap = 'square';
+  for (let b = 0; b < rows; b++) {
+    const base = y0 + b * pitch + 5 * g;
+    const flip = (b & 1) ? R() > chaos * 0.5 : R() < chaos * 0.5;
+    const shift = chaos * R() * 5 * g;
+    ctx.strokeStyle = acA((0.5 + chaos * (R() - 0.5) * 0.6) * O);
+    ctx.beginPath();
+    ctx.moveTo(-g, base); ctx.lineTo(W + g, base);
+    ctx.moveTo(-g, base - 5 * g); ctx.lineTo(W + g, base - 5 * g);
+    for (let ox = -5 * g - shift; ox < W + 5 * g; ox += 5 * g) {
+      motif.forEach((p, k) => {
+        const x = ox + (flip ? 4 - p[0] : p[0]) * g, y = base - p[1] * g;
+        k === 0 ? ctx.moveTo(x, y) : ctx.lineTo(x, y);
+      });
+    }
+    ctx.stroke();
+  }
+}
+
+function patStar8() { // eight-point stars with crosses in the negative space
+  const R = r2Rand(seed), O = opacityVal / 100, chaos = chaosVal / 10;
+  const a = W / (3 + densityVal * 1.1), d = a * 0.5, ri = d * 0.7654;
+  const cols = Math.ceil(W / a) + 1, rows = Math.ceil(H / a) + 1;
+  const ox = (W - (cols - 1) * a) / 2, oy = (H - (rows - 1) * a) / 2;
+  const star = (cx, cy, ro, rin, rot) => {
+    const pts = [];
+    for (let k = 0; k < 16; k++) {
+      const ang = rot + k * Math.PI / 8, rad = k & 1 ? rin : ro;
+      pts.push([cx + Math.cos(ang) * rad, cy + Math.sin(ang) * rad]);
+    }
+    r2Poly(pts);
+  };
+  ctx.lineJoin = 'miter';
+  for (let r = -1; r <= rows; r++) for (let c = -1; c <= cols; c++) {
+    const cx = ox + c * a, cy = oy + r * a;
+    star(cx, cy, d, ri, 0);
+    ctx.fillStyle = acA(((r + c) & 1 ? 0.18 : 0.34) * O * (1 + chaos * (R() - 0.5)));
+    ctx.fill();
+    ctx.strokeStyle = acA(0.6 * O);
+    ctx.lineWidth = Math.max(1.2, a * 0.02);
+    ctx.stroke();
+    star(cx, cy, d * 0.48, d * 0.48 * 0.7654, Math.PI / 8);
+    ctx.strokeStyle = acA((0.45 + chaos * (R() - 0.5) * 0.5) * O);
+    ctx.stroke();
+  }
+}
+
+function patFlowerOfLife() { // overlapping circles on a triangular lattice
+  const R = r2Rand(seed), O = opacityVal / 100, chaos = chaosVal / 10;
+  const r = W / (3 + densityVal * 1.2), dy = r * Math.sqrt(3) / 2;
+  const rows = Math.ceil(H / dy) + 3, cols = Math.ceil(W / r) + 3;
+  ctx.lineWidth = Math.max(1.2, r * 0.035);
+  for (let j = -2; j <= rows; j++) for (let i = -2; i <= cols; i++) {
+    ctx.beginPath();
+    ctx.arc(i * r + (j & 1 ? r / 2 : 0), j * dy, r, 0, Math.PI * 2);
+    ctx.strokeStyle = acA((0.45 + chaos * (R() - 0.5) * 0.7) * O);
+    ctx.stroke();
+  }
+}
+
+function patBauhaus() { // tiles of quarter circles, half discs, triangles
+  const R = r2Rand(seed), O = opacityVal / 100, chaos = chaosVal / 10;
+  const c = W / (4 + densityVal * 1.4);
+  const cols = Math.ceil(W / c) + 1, rows = Math.ceil(H / c) + 1;
+  const ox = (W - cols * c) / 2, oy = (H - rows * c) / 2;
+  const tones = [0.14, 0.32, 0.56, 0.82];
+  for (let r = 0; r < rows; r++) for (let q = 0; q < cols; q++) {
+    const structured = R() >= chaos;
+    const type = structured ? (r * 3 + q * 5) % 8 : Math.floor(R() * 8);
+    const rot = structured ? (r + q) & 3 : Math.floor(R() * 4);
+    const tone = tones[structured ? (r * 2 + q) % 4 : Math.floor(R() * 4)] * O;
+    ctx.save();
+    ctx.translate(ox + q * c + c / 2, oy + r * c + c / 2);
+    ctx.rotate(rot * Math.PI / 2);
+    ctx.scale(0.94, 0.94);
+    ctx.translate(-c / 2, -c / 2);
+    ctx.fillStyle = acA(tone);
+    ctx.beginPath();
+    switch (type) {
+      case 0: ctx.moveTo(0, 0); ctx.arc(0, 0, c, 0, Math.PI / 2); ctx.closePath(); break;
+      case 1: ctx.moveTo(0, 0); ctx.arc(c / 2, 0, c / 2, 0, Math.PI); ctx.closePath(); break;
+      case 2: ctx.arc(c / 2, c / 2, c * 0.38, 0, Math.PI * 2); break;
+      case 3: ctx.moveTo(0, 0); ctx.lineTo(c, 0); ctx.lineTo(0, c); ctx.closePath(); break;
+      case 4: ctx.arc(0, 0, c, 0, Math.PI / 2); ctx.arc(0, 0, c * 0.5, Math.PI / 2, 0, true); ctx.closePath(); break;
+      case 5:
+        ctx.moveTo(0, 0); ctx.arc(0, 0, c / 2, 0, Math.PI / 2); ctx.closePath();
+        ctx.moveTo(c, c); ctx.arc(c, c, c / 2, Math.PI, Math.PI * 1.5); ctx.closePath(); break;
+      case 6:
+        ctx.fillStyle = acA(tone * 0.4); ctx.fillRect(0, 0, c, c);
+        ctx.fillStyle = acA(Math.min(1, tone * 1.5)); ctx.arc(c / 2, c / 2, c * 0.25, 0, Math.PI * 2); break;
+      default:
+        for (let k = 0; k < 3; k++) ctx.rect(0, k * c / 3 + c / 12, c, c / 6);
+    }
+    ctx.fill();
+    ctx.restore();
+  }
+}
+
+function patMemphis() { // playful scattered squiggles, triangles, dots and zigzags
+  const R = r2Rand(seed), O = opacityVal / 100, chaos = chaosVal / 10;
+  const cell = W / (4 + densityVal * 1.6);
+  const cols = Math.ceil(W / cell) + 1, rows = Math.ceil(H / cell) + 1;
+  ctx.lineCap = 'round';
+  ctx.lineJoin = 'round';
+  for (let r = 0; r < rows; r++) for (let c = 0; c < cols; c++) {
+    const cx = (c + 0.5) * cell + (R() - 0.5) * cell * (0.25 + 0.5 * chaos);
+    const cy = (r + 0.5) * cell + (R() - 0.5) * cell * (0.25 + 0.5 * chaos);
+    const rot = R() * Math.PI * 2 * (0.15 + 0.85 * chaos), type = Math.floor(R() * 7);
+    const s = cell * (0.22 + R() * 0.2), col = acA((0.35 + R() * 0.5) * O);
+    ctx.save();
+    ctx.translate(cx, cy);
+    ctx.rotate(rot);
+    ctx.strokeStyle = col;
+    ctx.fillStyle = col;
+    ctx.lineWidth = Math.max(1.5, s * 0.14);
+    ctx.beginPath();
+    switch (type) {
+      case 0: for (let k = 0; k <= 24; k++) { const x = -s + k / 24 * 2 * s, y = Math.sin(k / 24 * Math.PI * 3) * s * 0.3; k ? ctx.lineTo(x, y) : ctx.moveTo(x, y); } ctx.stroke(); break;
+      case 1: r2Poly([[0, -s * 0.7], [s * 0.65, s * 0.45], [-s * 0.65, s * 0.45]]); ctx.stroke(); break;
+      case 2: ctx.arc(0, 0, s * 0.28, 0, Math.PI * 2); ctx.fill(); break;
+      case 3: ctx.arc(0, 0, s * 0.5, 0, Math.PI * 2); ctx.stroke(); break;
+      case 4: for (let k = 0; k <= 6; k++) { const x = -s + k / 6 * 2 * s, y = (k & 1 ? 1 : -1) * s * 0.25; k ? ctx.lineTo(x, y) : ctx.moveTo(x, y); } ctx.stroke(); break;
+      case 5: for (let k = -1; k <= 1; k++) { ctx.moveTo(-s * 0.6, k * s * 0.35); ctx.lineTo(s * 0.6, k * s * 0.35); } ctx.stroke(); break;
+      default: ctx.moveTo(-s * 0.45, 0); ctx.lineTo(s * 0.45, 0); ctx.moveTo(0, -s * 0.45); ctx.lineTo(0, s * 0.45); ctx.stroke();
+    }
+    ctx.restore();
+  }
+}
+
+function patHexTruchet() { // hexagonal Truchet tiles: continuous woven curves
+  const R = r2Rand(seed), O = opacityVal / 100, chaos = chaosVal / 10;
+  const s = W / (6 + densityVal * 2.2), dx = s * Math.sqrt(3), dy = s * 1.5;
+  const rows = Math.ceil(H / dy) + 2, cols = Math.ceil(W / dx) + 2;
+  ctx.lineWidth = s * 0.22;
+  ctx.lineCap = 'butt';
+  for (let r = -1; r <= rows; r++) for (let c = -1; c <= cols; c++) {
+    const cx = c * dx + (r & 1 ? dx / 2 : 0), cy = r * dy;
+    const k0 = R() < 0.5 ? 0 : 1;
+    for (let j = 0; j < 3; j++) {
+      const th = -Math.PI / 2 + (k0 + 2 * j) * Math.PI / 3;
+      const vx = cx + Math.cos(th) * s, vy = cy + Math.sin(th) * s, a0 = th + Math.PI;
+      ctx.beginPath();
+      ctx.arc(vx, vy, s / 2, a0 - Math.PI / 3, a0 + Math.PI / 3);
+      ctx.strokeStyle = acA((0.55 + chaos * (R() - 0.5) * 0.7) * O);
+      ctx.stroke();
+    }
+  }
+}
+
+// ── Op art & optics ──
+function patMoire() { // interference of concentric ring systems
+  const R = r2Rand(seed), O = opacityVal / 100, chaos = chaosVal / 10;
+  const s = Math.max(W, H) / (36 + densityVal * 8);
+  const n = chaos > 0.65 ? 3 : 2;
+  const c0 = { x: W * (0.3 + R() * 0.4), y: H * (0.3 + R() * 0.4) };
+  const centers = [c0];
+  for (let k = 1; k < n; k++) {
+    const ang = R() * Math.PI * 2, dist = s * (1.2 + chaos * 10 + R() * 2);
+    centers.push({ x: c0.x + Math.cos(ang) * dist, y: c0.y + Math.sin(ang) * dist });
+  }
+  ctx.lineWidth = s * 0.45;
+  ctx.strokeStyle = acA(0.5 * O);
+  centers.forEach(p => {
+    const maxR = Math.hypot(Math.max(p.x, W - p.x), Math.max(p.y, H - p.y)) + s;
+    ctx.beginPath();
+    for (let r = s; r < maxR; r += s) { ctx.moveTo(p.x + r, p.y); ctx.arc(p.x, p.y, r, 0, Math.PI * 2); }
+    ctx.stroke();
+  });
+}
+
+function patOpBulge() { // op-art stripes swelling through invisible lenses
+  const R = r2Rand(seed), O = opacityVal / 100, chaos = chaosVal / 10;
+  const n = 24 + densityVal * 6, sp = H / n;
+  const bulges = [];
+  for (let k = 0; k < 1 + Math.round(chaos * 3); k++) {
+    bulges.push({ x: W * (0.15 + R() * 0.7), y: H * (0.2 + R() * 0.6), r: Math.min(W, H) * (0.16 + R() * 0.2) });
+  }
+  const steps = 200;
+  ctx.fillStyle = acA(0.62 * O);
+  ctx.beginPath();
+  for (let i = -1; i <= n; i++) {
+    const yc = (i + 0.5) * sp, top = [], bot = [];
+    for (let k = 0; k <= steps; k++) {
+      const x = k / steps * W;
+      let g = 0, dy = 0;
+      bulges.forEach(b => {
+        const e = Math.exp(-((x - b.x) ** 2 + (yc - b.y) ** 2) / (2 * b.r * b.r));
+        g += e; dy += (yc - b.y) * 0.55 * e;
+      });
+      const th = sp * (0.12 + 0.6 * Math.min(1, g));
+      top.push([x, yc + dy - th / 2]);
+      bot.push([x, yc + dy + th / 2]);
+    }
+    ctx.moveTo(top[0][0], top[0][1]);
+    top.forEach(p => ctx.lineTo(p[0], p[1]));
+    for (let k = bot.length - 1; k >= 0; k--) ctx.lineTo(bot[k][0], bot[k][1]);
+    ctx.closePath();
+  }
+  ctx.fill();
+}
+
+function patWavyLines() { // vertical lines with travelling sine amplitude
+  const R = r2Rand(seed), O = opacityVal / 100, chaos = chaosVal / 10;
+  const n = 28 + densityVal * 6, sp = W / n;
+  const freq = (2 + R() * 3) * Math.PI * 2 / H, ampF = 1 + R() * 2, ampP = R() * 6;
+  ctx.lineWidth = sp * 0.42;
+  ctx.lineCap = 'round';
+  ctx.strokeStyle = acA(0.58 * O);
+  ctx.beginPath();
+  for (let i = -1; i <= n + 1; i++) {
+    const x0 = (i + 0.5) * sp, phase = i * (0.12 + chaos * 0.35);
+    const amp = sp * (0.3 + 2.4 * (0.5 + 0.5 * Math.sin(x0 / W * Math.PI * ampF + ampP)));
+    for (let y = -10, k = 0; y <= H + 10; y += 6, k++) {
+      const x = x0 + amp * Math.sin(y * freq + phase);
+      k ? ctx.lineTo(x, y) : ctx.moveTo(x, y);
+    }
+  }
+  ctx.stroke();
+}
+
+function patLissajous() { // a table of Lissajous figures
+  const R = r2Rand(seed), O = opacityVal / 100, chaos = chaosVal / 10;
+  const cols = 2 + densityVal, cw = W / cols, rows = Math.max(1, Math.round(H / cw)), chh = H / rows;
+  const rad = Math.min(cw, chh) * 0.38;
+  ctx.lineWidth = Math.max(1.5, rad * 0.05);
+  ctx.lineJoin = 'round';
+  for (let r = 0; r < rows; r++) for (let c = 0; c < cols; c++) {
+    const a = 1 + ((c + Math.floor(R() * chaos * 5)) % 5), b = 1 + ((r + Math.floor(R() * chaos * 5)) % 5);
+    const delta = Math.PI / 2 * (chaos > 0 ? R() * 2 : 0.5);
+    const cx = (c + 0.5) * cw, cy = (r + 0.5) * chh;
+    ctx.beginPath();
+    for (let k = 0; k <= 400; k++) {
+      const t = k / 400 * Math.PI * 2;
+      const x = cx + rad * Math.sin(a * t + delta), y = cy + rad * Math.sin(b * t);
+      k ? ctx.lineTo(x, y) : ctx.moveTo(x, y);
+    }
+    ctx.strokeStyle = acA((0.35 + R() * 0.4) * O);
+    ctx.stroke();
+  }
+}
+
+function patSpirograph() { // tiled hypotrochoid rosettes
+  const R = r2Rand(seed), O = opacityVal / 100, chaos = chaosVal / 10;
+  const gcd = (x, y) => (y ? gcd(y, x % y) : x);
+  const cols = 1 + Math.floor(densityVal / 2.5), cw = W / cols;
+  const rows = Math.max(1, Math.round(H / cw)), ch = H / rows;
+  ctx.lineWidth = Math.max(1.5, W * 0.0026);
+  for (let r = 0; r < rows; r++) for (let c = 0; c < cols; c++) {
+    const Rr = 5 + Math.floor(R() * 8), rr = 1 + Math.floor(R() * (Rr - 1)), d = rr * (0.6 + R() * 0.8);
+    const turns = rr / gcd(Rr, rr), steps = Math.min(5000, 260 * turns);
+    const scale = Math.min(cw, ch) * 0.46 / (Rr - rr + d), rot = chaos * R() * Math.PI;
+    const cx = (c + 0.5) * cw, cy = (r + 0.5) * ch;
+    ctx.beginPath();
+    for (let k = 0; k <= steps; k++) {
+      const t = k / steps * Math.PI * 2 * turns;
+      const x = (Rr - rr) * Math.cos(t) + d * Math.cos((Rr - rr) / rr * t);
+      const y = (Rr - rr) * Math.sin(t) - d * Math.sin((Rr - rr) / rr * t);
+      const px = cx + scale * (x * Math.cos(rot) - y * Math.sin(rot)), py = cy + scale * (x * Math.sin(rot) + y * Math.cos(rot));
+      k ? ctx.lineTo(px, py) : ctx.moveTo(px, py);
+    }
+    ctx.strokeStyle = acA((0.55 + R() * 0.35) * O);
+    ctx.stroke();
+  }
+}
+
+function patPhyllotaxis() { // sunflower seed spiral (golden angle)
+  const R = r2Rand(seed), O = opacityVal / 100, chaos = chaosVal / 10;
+  const cx = W / 2 + (R() - 0.5) * W * 0.4 * chaos, cy = H / 2 + (R() - 0.5) * H * 0.4 * chaos;
+  const n = 400 + densityVal * 220;
+  const maxR = Math.hypot(Math.max(cx, W - cx), Math.max(cy, H - cy));
+  const c = maxR / Math.sqrt(n), golden = Math.PI * (3 - Math.sqrt(5));
+  for (let k = 1; k <= n; k++) {
+    const r = c * Math.sqrt(k), a = k * golden;
+    const size = c * (0.22 + 0.36 * (k / n)) * (1 + chaos * (R() - 0.5));
+    ctx.beginPath();
+    ctx.arc(cx + Math.cos(a) * r, cy + Math.sin(a) * r, Math.max(0.5, size), 0, Math.PI * 2);
+    ctx.fillStyle = acA((0.25 + 0.5 * (k / n)) * O);
+    ctx.fill();
+  }
+}
+
+function patPlasma() { // dot matrix modulated by a sine interference field
+  const R = r2Rand(seed), O = opacityVal / 100, chaos = chaosVal / 10;
+  const cols = 14 + densityVal * 5, c = W / cols, rows = Math.ceil(H / c) + 1;
+  const f1 = (1 + R() * 3) / W * Math.PI * 2, f2 = (1 + R() * 3) / H * Math.PI * 2;
+  const f3 = (1 + R() * 2) / W * Math.PI * 2, f4 = (2 + R() * 4) / W * Math.PI * 2;
+  const px = R() * W, py = R() * H, ph = R() * 6;
+  for (let r = 0; r < rows; r++) for (let q = 0; q <= cols; q++) {
+    const x = q * c + c / 2, y = r * c + c / 2;
+    let v = (Math.sin(x * f1 + ph) + Math.sin(y * f2) + Math.sin((x + y) * f3) + Math.sin(Math.hypot(x - px, y - py) * f4)) / 8 + 0.5;
+    v = Math.max(0, Math.min(1, v + chaos * (r2Noise(x / c * 0.35, y / c * 0.35, seed) - 0.5) * 0.8));
+    if (v < 0.04) continue;
+    ctx.beginPath();
+    ctx.arc(x, y, c * 0.5 * v, 0, Math.PI * 2);
+    ctx.fillStyle = acA((0.25 + 0.55 * v) * O);
+    ctx.fill();
+  }
+}
+
+// ── Data & tech ──
+function patCircuit() { // circuit-board traces with 45° bends and pads
+  const R = r2Rand(seed), O = opacityVal / 100, chaos = chaosVal / 10;
+  const g = W / (18 + densityVal * 5), cols = Math.ceil(W / g) + 1, rows = Math.ceil(H / g) + 1;
+  const used = new Uint8Array(cols * rows);
+  const dirs = [[1, 0], [1, 1], [0, 1], [-1, 1], [-1, 0], [-1, -1], [0, -1], [1, -1]];
+  const free = (x, y) => x >= 0 && y >= 0 && x < cols && y < rows && !used[y * cols + x];
+  const bg = getBg();
+  ctx.lineCap = 'round';
+  ctx.lineJoin = 'round';
+  const lw = Math.max(1.2, g * 0.16);
+  const traces = Math.floor(cols * rows * 0.1);
+  for (let t = 0; t < traces; t++) {
+    let x = Math.floor(R() * cols), y = Math.floor(R() * rows);
+    if (!free(x, y)) continue;
+    let d = Math.floor(R() * 4) * 2;
+    const pts = [[x, y]];
+    used[y * cols + x] = 1;
+    const len = 3 + Math.floor(R() * (6 + densityVal * 2));
+    for (let s = 0; s < len; s++) {
+      if (R() < 0.2 + chaos * 0.3) d = (d + (R() < 0.5 ? 1 : 7)) % 8;
+      let moved = false;
+      for (const turn of [0, 1, 7]) {
+        const nd = (d + turn) % 8, nx = x + dirs[nd][0], ny = y + dirs[nd][1];
+        const diagOk = !(nd & 1) || !(used[y * cols + nx] && used[ny * cols + x]);
+        if (free(nx, ny) && diagOk) { d = nd; x = nx; y = ny; moved = true; break; }
+      }
+      if (!moved) break;
+      used[y * cols + x] = 1;
+      pts.push([x, y]);
+    }
+    if (pts.length < 2) continue;
+    const col = acA((0.4 + R() * 0.45) * O);
+    ctx.beginPath();
+    pts.forEach((p, k) => (k ? ctx.lineTo(p[0] * g, p[1] * g) : ctx.moveTo(p[0] * g, p[1] * g)));
+    ctx.strokeStyle = col;
+    ctx.lineWidth = lw;
+    ctx.stroke();
+    [pts[0], pts[pts.length - 1]].forEach((p, k) => {
+      ctx.beginPath();
+      ctx.arc(p[0] * g, p[1] * g, g * (k ? 0.3 : 0.24), 0, Math.PI * 2);
+      ctx.fillStyle = bg;
+      ctx.fill();
+      ctx.strokeStyle = col;
+      ctx.lineWidth = lw;
+      ctx.stroke();
+      if (k && R() < 0.5) { ctx.beginPath(); ctx.arc(p[0] * g, p[1] * g, g * 0.1, 0, Math.PI * 2); ctx.fillStyle = col; ctx.fill(); }
+    });
+  }
+}
+
+function patCellular() { // elementary cellular automaton (Wolfram rules)
+  const R = r2Rand(seed), O = opacityVal / 100, chaos = chaosVal / 10;
+  const rules = [30, 90, 110, 45, 73, 105, 150, 18, 57, 126, 182, 22, 129, 161, 225, 169, 75, 89];
+  const rule = rules[Math.floor(R() * rules.length)];
+  const c = W / (36 + densityVal * 14), cols = Math.ceil(W / c), rows = Math.ceil(H / c);
+  let row = new Uint8Array(cols);
+  if (chaos < 0.3) row[cols >> 1] = 1;
+  else for (let i = 0; i < cols; i++) row[i] = R() < 0.1 + 0.4 * chaos ? 1 : 0;
+  const round = R() < 0.4, gap = c * 0.12;
+  for (let y = 0; y < rows; y++) {
+    ctx.beginPath();
+    for (let x = 0; x < cols; x++) {
+      if (!row[x]) continue;
+      if (round) { ctx.moveTo(x * c + c, y * c + c / 2); ctx.arc(x * c + c / 2, y * c + c / 2, c / 2 - gap / 2, 0, Math.PI * 2); }
+      else ctx.rect(x * c + gap / 2, y * c + gap / 2, c - gap, c - gap);
+    }
+    ctx.fillStyle = acA((0.4 + 0.3 * Math.sin(y / rows * Math.PI)) * O);
+    ctx.fill();
+    const next = new Uint8Array(cols);
+    for (let x = 0; x < cols; x++) {
+      const idx = (row[(x - 1 + cols) % cols] << 2) | (row[x] << 1) | row[(x + 1) % cols];
+      next[x] = (rule >> idx) & 1;
+    }
+    row = next;
+  }
+}
+
+function patBinary() { // columns of binary digits fading like a data stream
+  const R = r2Rand(seed), O = opacityVal / 100, chaos = chaosVal / 10;
+  const f = W / (34 + densityVal * 9), cw = f * 0.72;
+  const cols = Math.ceil(W / cw) + 1, rows = Math.ceil(H / f) + 1;
+  ctx.font = `600 ${f}px ui-monospace, Menlo, Consolas, 'Courier New', monospace`;
+  ctx.textAlign = 'center';
+  ctx.textBaseline = 'middle';
+  for (let c = 0; c < cols; c++) {
+    const head = Math.floor(R() * rows * 1.5) - rows * 0.2, len = 4 + Math.floor(R() * rows * (0.4 + 0.6 * chaos));
+    for (let r = 0; r < rows; r++) {
+      const dist = head - r, v = dist >= 0 && dist <= len ? 1 - dist / len : 0;
+      const ch = R() < 0.5 ? '0' : '1';
+      ctx.fillStyle = acA((0.1 + 0.85 * v) * O);
+      ctx.fillText(ch, c * cw + cw / 2, r * f + f / 2);
+    }
+  }
+}
+
+function patDataBars() { // rows of bar charts driven by smooth noise
+  const R = r2Rand(seed), O = opacityVal / 100, chaos = chaosVal / 10;
+  const rowsN = 1 + Math.floor(densityVal / 3), rowH = H / rowsN;
+  const barsN = 18 + densityVal * 7, bw = W / barsN;
+  for (let ri = 0; ri < rowsN; ri++) {
+    const baseY = (ri + 1) * rowH - rowH * 0.06, maxh = rowH * 0.82;
+    for (let b = 0; b < barsN; b++) {
+      let v = r2Fbm(b * (0.08 + chaos * 0.25), ri * 3.3, seed + ri * 17, 4) * 1.6 - 0.3;
+      v = Math.max(0.03, Math.min(1, v + chaos * (R() - 0.5) * 0.35));
+      ctx.fillStyle = acA((0.22 + 0.55 * v) * O);
+      ctx.fillRect(b * bw + bw * 0.14, baseY - v * maxh, bw * 0.72, v * maxh);
+    }
+    ctx.fillStyle = acA(0.7 * O);
+    ctx.fillRect(0, baseY, W, Math.max(1.5, H * 0.003));
+  }
+}
+
+// ── Organic & generative ──
+function patLowPoly() { // faceted low-poly mesh shaded by noise
+  const R = r2Rand(seed), O = opacityVal / 100, chaos = chaosVal / 10;
+  const cols = 4 + densityVal * 2, cw = W / cols, rows = Math.max(2, Math.round(H / cw)), rh = H / rows;
+  const P = [];
+  for (let r = 0; r <= rows; r++) {
+    P.push([]);
+    for (let c = 0; c <= cols; c++) {
+      const edgeX = c === 0 || c === cols, edgeY = r === 0 || r === rows;
+      P[r].push([c * cw + (edgeX ? 0 : (R() - 0.5) * cw * 0.9 * chaos), r * rh + (edgeY ? 0 : (R() - 0.5) * rh * 0.9 * chaos)]);
+    }
+  }
+  ctx.lineWidth = 0.8;
+  ctx.lineJoin = 'round';
+  const tri = (a, b, c) => {
+    const gx = (a[0] + b[0] + c[0]) / 3, gy = (a[1] + b[1] + c[1]) / 3;
+    const s = r2Fbm(gx / W * 2.5, gy / W * 2.5, seed, 4);
+    const col = acA((0.04 + 0.8 * Math.pow(Math.max(0, Math.min(1, (s - 0.28) / 0.44)), 1.4)) * O);
+    r2Poly([a, b, c]);
+    ctx.fillStyle = col; ctx.fill();
+    ctx.strokeStyle = col; ctx.stroke();
+  };
+  for (let r = 0; r < rows; r++) for (let c = 0; c < cols; c++) {
+    const p00 = P[r][c], p10 = P[r][c + 1], p01 = P[r + 1][c], p11 = P[r + 1][c + 1];
+    if (R() < 0.5) { tri(p00, p10, p11); tri(p00, p11, p01); }
+    else { tri(p00, p10, p01); tri(p10, p11, p01); }
+  }
+}
+
+function patRidgelines() { // stacked ridgelines (joy-plot style) with occlusion
+  const R = r2Rand(seed), O = opacityVal / 100, chaos = chaosVal / 10;
+  const n = 16 + densityVal * 4, sp = H / (n + 1), amp = sp * (5 + chaos * 7);
+  const mid = W * (0.35 + R() * 0.3), spread = W * (0.22 + R() * 0.15), bg = getBg();
+  ctx.lineJoin = 'round';
+  ctx.lineWidth = Math.max(1.2, sp * 0.12);
+  ctx.strokeStyle = acA(0.78 * O);
+  for (let i = 0; i < n + 1; i++) {
+    const base = (i + 1) * sp + sp * 0.5, pts = [];
+    for (let k = 0; k <= 160; k++) {
+      const x = -10 + k / 160 * (W + 20);
+      const env = 0.12 + 0.88 * Math.exp(-(((x - mid) / spread) ** 2));
+      const v = r2Fbm(x / W * 6, i * 0.37, seed, 4);
+      const peak = Math.pow(Math.max(0, Math.min(1, (v - 0.42) / 0.22)), 1.6);
+      pts.push([x, base - amp * peak * env]);
+    }
+    ctx.beginPath();
+    pts.forEach((p, k) => (k ? ctx.lineTo(p[0], p[1]) : ctx.moveTo(p[0], p[1])));
+    ctx.lineTo(W + 10, H + 10);
+    ctx.lineTo(-10, H + 10);
+    ctx.closePath();
+    ctx.fillStyle = bg;
+    ctx.fill();
+    ctx.beginPath();
+    pts.forEach((p, k) => (k ? ctx.lineTo(p[0], p[1]) : ctx.moveTo(p[0], p[1])));
+    ctx.stroke();
+  }
+}
+
+function patStipple() { // stippled dots whose density follows a noise field
+  const R = r2Rand(seed), O = opacityVal / 100, chaos = chaosVal / 10;
+  const cell = W / (60 + densityVal * 22), cols = Math.ceil(W / cell), rows = Math.ceil(H / cell);
+  const contrast = 1.2 + chaos * 3;
+  ctx.beginPath();
+  for (let r = 0; r < rows; r++) for (let c = 0; c < cols; c++) {
+    const x = (c + R()) * cell, y = (r + R()) * cell;
+    const p = Math.pow(Math.max(0, Math.min(1, (r2Fbm(x / W * 3, y / W * 3, seed, 4) - 0.3) / 0.4)), contrast);
+    if (R() >= p) continue;
+    ctx.moveTo(x + cell * 0.32, y);
+    ctx.arc(x, y, cell * 0.32, 0, Math.PI * 2);
+  }
+  ctx.fillStyle = acA(0.78 * O);
+  ctx.fill();
+}
+
+// ── Recursive / fractal ──
+function recHilbert() { // Hilbert space-filling curve
+  const R = r2Rand(seed), O = opacityVal / 100, chaos = chaosVal / 10;
+  const order = Math.min(7, 2 + Math.ceil(densityVal / 2)), N = 1 << order;
+  const side = Math.max(W, H) * 1.02, cell = side / N, ox = (W - side) / 2, oy = (H - side) / 2;
+  const d2xy = d => {
+    let x = 0, y = 0, t = d;
+    for (let s = 1; s < N; s *= 2) {
+      const rx = 1 & (t >> 1), ry = 1 & (t ^ rx);
+      if (ry === 0) { if (rx === 1) { x = s - 1 - x; y = s - 1 - y; } const tmp = x; x = y; y = tmp; }
+      x += s * rx; y += s * ry; t >>= 2;
+    }
+    return [ox + (x + 0.5) * cell, oy + (y + 0.5) * cell];
+  };
+  const total = N * N, chunk = Math.max(8, total >> 6), waves = 1 + chaos * 4, ph = R() * 6;
+  ctx.lineWidth = cell * 0.34;
+  ctx.lineCap = 'round';
+  ctx.lineJoin = 'round';
+  for (let k0 = 0; k0 < total - 1; k0 += chunk) {
+    ctx.beginPath();
+    const p0 = d2xy(k0);
+    ctx.moveTo(p0[0], p0[1]);
+    for (let k = k0 + 1; k <= Math.min(total - 1, k0 + chunk); k++) { const p = d2xy(k); ctx.lineTo(p[0], p[1]); }
+    ctx.strokeStyle = acA((0.3 + 0.45 * (0.5 + 0.5 * Math.sin(k0 / total * Math.PI * 2 * waves + ph))) * O);
+    ctx.stroke();
+  }
+}
+
+function recCarpet() { // Sierpiński carpet tiles
+  const R = r2Rand(seed), O = opacityVal / 100, chaos = chaosVal / 10;
+  const depth = Math.min(5, 2 + Math.floor(densityVal / 3));
+  const side = Math.min(W, H), cols = Math.ceil(W / side), rows = Math.ceil(H / side);
+  const ox = (W - cols * side) / 2, oy = (H - rows * side) / 2;
+  const carpet = (x, y, s, L) => {
+    const t = s / 3;
+    ctx.fillStyle = acA((0.18 + 0.55 * L / Math.max(1, depth - 1)) * O);
+    ctx.fillRect(x + t, y + t, t, t);
+    if (L + 1 >= depth) return;
+    for (let i = 0; i < 3; i++) for (let j = 0; j < 3; j++) {
+      if (i === 1 && j === 1) continue;
+      if (L > 0 && R() < chaos * 0.3) continue;
+      carpet(x + i * t, y + j * t, t, L + 1);
+    }
+  };
+  for (let r = 0; r < rows; r++) for (let c = 0; c < cols; c++) carpet(ox + c * side, oy + r * side, side, 0);
+}
+
+function recQuadtree() { // noise-driven quadtree with circles in its leaves
+  const R = r2Rand(seed), O = opacityVal / 100, chaos = chaosVal / 10;
+  const maxD = Math.min(8, 3 + Math.floor(densityVal / 2)), side = Math.max(W, H);
+  ctx.lineWidth = Math.max(1, W * 0.0012);
+  const q = (x, y, s, d) => {
+    if (x > W || y > H || x + s < 0 || y + s < 0) return;
+    const n = r2Fbm((x + s / 2) / W * 3, (y + s / 2) / W * 3, seed, 3);
+    const p = d < 2 ? 1 : (n * 1.7 - 0.3 + chaos * (R() - 0.5) * 0.7) * (1.15 - d / (maxD + 1));
+    if (d < maxD && R() < p) {
+      const h = s / 2;
+      q(x, y, h, d + 1); q(x + h, y, h, d + 1); q(x, y + h, h, d + 1); q(x + h, y + h, h, d + 1);
+      return;
+    }
+    const g = s * 0.06, kind = R();
+    ctx.strokeStyle = acA(0.35 * O);
+    ctx.strokeRect(x + g / 2, y + g / 2, s - g, s - g);
+    ctx.beginPath();
+    ctx.arc(x + s / 2, y + s / 2, s * 0.36, 0, Math.PI * 2);
+    if (kind < 0.55) { ctx.fillStyle = acA((0.2 + 0.5 * (d / maxD)) * O); ctx.fill(); }
+    else if (kind < 0.85) { ctx.strokeStyle = acA(0.6 * O); ctx.stroke(); }
+  };
+  q((W - side) / 2, (H - side) / 2, side, 0);
+}
+
 const PATTERNS = {
   grid_r: patGrid_r, halftone: patHalftone, lines: patLines,
   crosshatch: patCrosshatch, triangles: patTriangles, waves: patWaves,
@@ -2044,7 +2756,16 @@ const PATTERNS = {
   rec_greek: recGreekCross, rec_fern: recFernCells, rec_penrose: recPenrose,
   rec_mondrian: recMondrian,
   rec_koch: recKoch, rec_pythagoras: recPythagoras, rec_circles: recCircleFractal,
-  rec_dragon: recDragon, rec_trisub: recTriangleSub, rec_radial: recBranchRadial
+  rec_dragon: recDragon, rec_trisub: recTriangleSub, rec_radial: recBranchRadial,
+  herringbone: patHerringbone, cubes: patCubes, asanoha: patAsanoha,
+  greek_key: patGreekKey, star8: patStar8, flower_of_life: patFlowerOfLife,
+  bauhaus: patBauhaus, memphis: patMemphis, hex_truchet: patHexTruchet,
+  moire: patMoire, op_bulge: patOpBulge, wavy_lines: patWavyLines,
+  lissajous: patLissajous, spirograph: patSpirograph, phyllotaxis: patPhyllotaxis,
+  plasma: patPlasma,
+  circuit: patCircuit, cellular: patCellular, binary: patBinary, databars: patDataBars,
+  low_poly: patLowPoly, ridgelines: patRidgelines, stipple: patStipple,
+  rec_hilbert: recHilbert, rec_carpet: recCarpet, rec_quadtree: recQuadtree
 };
 
 // ── LOGO DRAWING ──────────────────────────────────────────────────────────
